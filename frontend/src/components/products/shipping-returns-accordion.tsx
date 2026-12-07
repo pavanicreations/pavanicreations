@@ -10,12 +10,12 @@ export function ShippingReturnsAccordion({ className }: { className?: string }) 
   const [open, setOpen] = useState(true);
 
   return (
-    <div className={cn('overflow-hidden rounded-xl border border-maroon/20', className)}>
+    <div className={cn('overflow-hidden rounded-xl border border-gold/20', className)}>
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
-        className="flex w-full items-center justify-between bg-maroon px-4 py-3 text-left text-sm font-semibold tracking-wide text-white transition-colors hover:bg-maroon-dark sm:px-5"
+        className="flex w-full items-center justify-between bg-gold-dark px-4 py-3 text-left text-sm font-semibold tracking-wide text-white transition-colors hover:bg-ink sm:px-5"
       >
         <span>Shipping &amp; Returns</span>
         <ChevronDown
@@ -30,7 +30,7 @@ export function ShippingReturnsAccordion({ className }: { className?: string }) 
       {open && (
         <div className="space-y-5 bg-white px-4 py-5 text-sm text-charcoal sm:px-5">
           <div>
-            <h3 className="text-xs font-bold tracking-[0.14em] text-maroon">
+            <h3 className="text-xs font-bold tracking-[0.14em] text-gold-dark">
               {PRODUCT_SHIPPING_RETURNS.deliveryTitle}
             </h3>
             <ul className="mt-2 list-disc space-y-1.5 pl-5 text-[0.8125rem] leading-relaxed text-charcoal/90">
@@ -41,7 +41,7 @@ export function ShippingReturnsAccordion({ className }: { className?: string }) 
           </div>
 
           <div>
-            <h3 className="text-xs font-bold tracking-[0.14em] text-maroon">
+            <h3 className="text-xs font-bold tracking-[0.14em] text-gold-dark">
               {PRODUCT_SHIPPING_RETURNS.returnsTitle}
             </h3>
             <div className="mt-2 space-y-2 text-[0.8125rem] leading-relaxed text-charcoal/90">
@@ -52,14 +52,14 @@ export function ShippingReturnsAccordion({ className }: { className?: string }) 
                       We have an easy and hassle return policy. Please look at our{' '}
                       <Link
                         href={PRODUCT_SHIPPING_RETURNS.shippingPolicyHref}
-                        className="font-medium text-maroon underline underline-offset-2 hover:text-maroon-dark"
+                        className="font-medium text-gold-dark underline underline-offset-2 hover:text-gold-dark"
                       >
                         Shipping
                       </Link>{' '}
                       &amp;{' '}
                       <Link
                         href={PRODUCT_SHIPPING_RETURNS.returnsPolicyHref}
-                        className="font-medium text-maroon underline underline-offset-2 hover:text-maroon-dark"
+                        className="font-medium text-gold-dark underline underline-offset-2 hover:text-gold-dark"
                       >
                         Returns
                       </Link>{' '}

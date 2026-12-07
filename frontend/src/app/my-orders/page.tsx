@@ -311,7 +311,7 @@ function MyOrdersPageContent() {
                           <span className="text-sm font-semibold text-charcoal">
                             {formatPrice(Number(order.grandTotal))}
                           </span>
-                          <span className="flex items-center gap-0.5 text-xs font-medium text-maroon">
+                          <span className="flex items-center gap-0.5 text-xs font-medium text-gold-dark">
                             {isExpanded ? 'Hide details' : 'View details'}
                             {isExpanded ? (
                               <ChevronDown className="h-4 w-4" />
@@ -326,17 +326,17 @@ function MyOrdersPageContent() {
                     {order.shipping?.dropOtp &&
                       resolveDeliveryType(order.shippingAddress) === 'QUICK' &&
                       !['DELIVERED', 'RETURNED', 'REFUNDED'].includes(displayStatus) && (
-                        <div className="border-t border-maroon/15 bg-maroon/[0.04] px-4 py-3 sm:px-5">
+                        <div className="border-t border-gold/15 bg-gold/[0.04] px-4 py-3 sm:px-5">
                           <div className="flex items-center justify-between gap-3">
                             <div className="min-w-0">
-                              <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-maroon">
+                              <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-gold-dark">
                                 Delivery OTP
                               </p>
                               <p className="mt-0.5 text-xs text-brown-light">
                                 Share with the rider on delivery
                               </p>
                             </div>
-                            <p className="shrink-0 font-mono text-xl font-semibold tracking-[0.28em] text-maroon sm:text-2xl">
+                            <p className="shrink-0 font-mono text-xl font-semibold tracking-[0.28em] text-gold-dark sm:text-2xl">
                               {order.shipping.dropOtp}
                             </p>
                           </div>
@@ -349,7 +349,7 @@ function MyOrdersPageContent() {
                           If you have any damages, please contact{' '}
                           <a
                             href={`tel:+91${DAMAGE_CONTACT_PHONE}`}
-                            className="font-semibold text-maroon underline"
+                            className="font-semibold text-gold-dark underline"
                           >
                             {DAMAGE_CONTACT_DISPLAY}
                           </a>
@@ -368,7 +368,7 @@ function MyOrdersPageContent() {
                         )}
                         <a
                           href={`tel:+91${DAMAGE_CONTACT_PHONE}`}
-                          className="mt-2 inline-flex items-center gap-1.5 text-xs font-medium text-maroon hover:underline"
+                          className="mt-2 inline-flex items-center gap-1.5 text-xs font-medium text-gold-dark hover:underline"
                         >
                           <Phone className="h-3 w-3" />
                           Call us
@@ -498,7 +498,7 @@ function MyOrdersPageContent() {
                             href={order.shipping.trackingUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="mt-4 inline-flex items-center gap-1 text-sm font-medium text-maroon hover:underline"
+                            className="mt-4 inline-flex items-center gap-1 text-sm font-medium text-gold-dark hover:underline"
                           >
                             Track shipment
                             <ChevronRight className="h-4 w-4" />

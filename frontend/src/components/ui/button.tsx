@@ -4,17 +4,17 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '@/lib/utils';
 
 const buttonVariants = cva(
-  'inline-flex items-center justify-center gap-2 whitespace-nowrap text-sm font-semibold tracking-wide transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-maroon disabled:pointer-events-none disabled:opacity-50 cursor-pointer',
+  'inline-flex items-center justify-center gap-2 whitespace-nowrap text-sm font-semibold tracking-wide transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold disabled:pointer-events-none disabled:opacity-50 cursor-pointer',
   {
     variants: {
       variant: {
-        default: 'bg-maroon text-white hover:bg-maroon-dark',
-        gold: 'bg-gold text-charcoal hover:bg-gold-dark',
-        outline: 'border border-maroon bg-transparent text-maroon hover:bg-maroon/5',
+        default: 'bg-gold-dark text-white hover:bg-ink',
+        gold: 'bg-gold text-charcoal hover:bg-gold-dark hover:text-white',
+        outline: 'border border-gold bg-transparent text-gold-dark hover:bg-gold/5',
         ghost: 'text-charcoal hover:bg-beige',
         destructive: 'bg-red-600 text-white hover:bg-red-700',
-        link: 'text-maroon underline-offset-4 hover:underline',
-        cream: 'border border-maroon/20 bg-white text-maroon hover:bg-cream',
+        link: 'text-gold-dark underline-offset-4 hover:underline',
+        cream: 'border border-gold/20 bg-white text-gold-dark hover:bg-cream',
       },
       size: {
         default: 'h-10 px-6 py-2',

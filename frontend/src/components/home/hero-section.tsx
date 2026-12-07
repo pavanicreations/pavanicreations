@@ -20,9 +20,13 @@ const pillars = [
 ];
 
 const TELUGU_RE = /[\u0C00-\u0C7F]/;
-const DEFAULT_BRAND_COLOR = '#7a0012';
+const DEFAULT_BRAND_COLOR = '#8a6414';
 const DEFAULT_TITLE_COLOR = '#333333';
-const DEFAULT_SUBTITLE_COLOR = '#7a0012';
+const DEFAULT_SUBTITLE_COLOR = '#8a6414';
+// Banners saved before the gold/white/black rebrand may still carry the old maroon
+const LEGACY_MAROON = '#7a0012';
+const themed = (color: string | undefined | null, fallback: string) =>
+  !color || color.toLowerCase() === LEGACY_MAROON ? fallback : color;
 const DEFAULT_BRAND = 'PAVANI SAREES';
 const DEFAULT_SUBTITLE = 'ప్రతి అల్లికలో ఒక కథ';
 
@@ -143,7 +147,7 @@ export function HeroSection({ banners }: HeroSectionProps) {
 
       {/* Decorative corner motifs */}
       <div className="pointer-events-none absolute left-4 top-8 h-24 w-24 opacity-[0.06] sm:left-8">
-        <svg viewBox="0 0 100 100" className="h-full w-full fill-maroon">
+        <svg viewBox="0 0 100 100" className="h-full w-full fill-gold">
           <circle cx="50" cy="50" r="45" fill="none" stroke="currentColor" strokeWidth="0.5" />
           <circle cx="50" cy="50" r="30" fill="none" stroke="currentColor" strokeWidth="0.5" />
           <circle cx="50" cy="50" r="15" fill="none" stroke="currentColor" strokeWidth="0.5" />
@@ -164,7 +168,7 @@ export function HeroSection({ banners }: HeroSectionProps) {
             className={`text-xs font-semibold tracking-[0.3em] ${
               hasTelugu(banner?.brandText) ? 'font-telugu' : ''
             }`}
-            style={{ color: banner?.brandColor || DEFAULT_BRAND_COLOR }}
+            style={{ color: themed(banner?.brandColor, DEFAULT_BRAND_COLOR) }}
             lang={hasTelugu(banner?.brandText) ? 'te' : undefined}
           >
             {banner?.brandText || DEFAULT_BRAND}
@@ -190,7 +194,7 @@ export function HeroSection({ banners }: HeroSectionProps) {
             className={`mt-3 text-lg ${
               hasTelugu(banner?.subtitle) || !banner?.subtitle ? 'font-telugu' : ''
             }`}
-            style={{ color: banner?.subtitleColor || DEFAULT_SUBTITLE_COLOR }}
+            style={{ color: themed(banner?.subtitleColor, DEFAULT_SUBTITLE_COLOR) }}
             lang={
               hasTelugu(banner?.subtitle) || !banner?.subtitle ? 'te' : undefined
             }
@@ -200,7 +204,7 @@ export function HeroSection({ banners }: HeroSectionProps) {
           <div className="mt-8 flex flex-wrap gap-4">
             <Link
               href={banner?.linkUrl || '/collections'}
-              className="inline-flex items-center gap-2 bg-maroon px-6 py-3 text-xs font-semibold tracking-[0.15em] text-white transition-colors hover:bg-maroon-dark"
+              className="inline-flex items-center gap-2 bg-gold-dark px-6 py-3 text-xs font-semibold tracking-[0.15em] text-white transition-colors hover:bg-ink"
             >
               SHOP COLLECTIONS
               <ArrowRight className="h-4 w-4" />

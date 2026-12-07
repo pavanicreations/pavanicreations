@@ -74,7 +74,7 @@ export function RelatedProductsSection({
         {category && (
           <Link
             href={`/category/${category.slug}`}
-            className="inline-flex shrink-0 items-center gap-1.5 text-sm font-medium text-maroon transition-colors hover:text-charcoal"
+            className="inline-flex shrink-0 items-center gap-1.5 text-sm font-medium text-gold-dark transition-colors hover:text-charcoal"
           >
             View all {category.name}
             <ArrowRight className="h-4 w-4" aria-hidden />
@@ -98,7 +98,7 @@ export function RelatedProductsSection({
           </p>
           <Link
             href="/collections"
-            className="mt-5 inline-flex items-center gap-1.5 text-sm font-medium text-maroon hover:underline"
+            className="mt-5 inline-flex items-center gap-1.5 text-sm font-medium text-gold-dark hover:underline"
           >
             Shop all collections
             <ArrowRight className="h-4 w-4" aria-hidden />

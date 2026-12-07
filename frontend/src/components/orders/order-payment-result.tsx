@@ -20,7 +20,7 @@ export function formatEstimatedDeliveryMessage(order: OrderPaymentStatus): strin
 
 function BrandMark() {
   return (
-    <p className="text-center text-[0.7rem] font-semibold tracking-[0.35em] text-maroon">
+    <p className="text-center text-[0.7rem] font-semibold tracking-[0.35em] text-gold-dark">
       PAVANI SAREES
     </p>
   );

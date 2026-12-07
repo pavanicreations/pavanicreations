@@ -1,15 +1,15 @@
-/* Admin panel theme — Pavani Creations Branded Console */
+/* Admin panel theme — Pavani Creations Branded Console (gold / white / black) */
 .admin-root {
-  --admin-navy: #7a0012; /* Maroon */
-  --admin-navy-hover: #5c000e; /* Dark Maroon */
+  --admin-navy: #8a6414; /* Dark gold */
+  --admin-navy-hover: #6e500f; /* Deeper gold */
   --admin-sidebar: #ffffff; /* White */
-  --admin-border: #f5ede6; /* Beige border */
-  --admin-muted: #666666; /* Muted Charcoal */
-  --admin-bg: #f5ede6; /* Beige background (slightly darker than cream) */
-  --admin-success: #7a0012;
-  --admin-success-bg: #fffaf7;
-  --admin-inactive-bg: #f5ede6;
-  --admin-inactive-text: #666666;
+  --admin-border: #eadfc3; /* Soft gold border */
+  --admin-muted: #6b6b6b; /* Muted grey */
+  --admin-bg: #faf6ea; /* Warm white / light gold tint */
+  --admin-success: #8a6414;
+  --admin-success-bg: #fffdf8;
+  --admin-inactive-bg: #f6efdd;
+  --admin-inactive-text: #6b6b6b;
 }
 
 .admin-root {

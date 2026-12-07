@@ -16,11 +16,11 @@ export default function RefundPolicyPage() {
       <h2>How to contact us</h2>
       <p>
         Call{' '}
-        <a href={`tel:${STORE_CONTACT.phone.replace(/\s/g, '')}`} className="text-maroon underline">
+        <a href={`tel:${STORE_CONTACT.phone.replace(/\s/g, '')}`} className="text-gold-dark underline">
           {STORE_CONTACT.phone}
         </a>{' '}
         or email{' '}
-        <a href={`mailto:${STORE_CONTACT.email}`} className="text-maroon underline">
+        <a href={`mailto:${STORE_CONTACT.email}`} className="text-gold-dark underline">
           {STORE_CONTACT.email}
         </a>{' '}
         within 3 days of delivery with your order details and clear photos of the issue.

@@ -170,7 +170,7 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
         <button
           type="button"
           onClick={() => router.back()}
-          className="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-charcoal transition-colors hover:text-maroon"
+          className="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-charcoal transition-colors hover:text-gold-dark"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden />
           Back
@@ -234,7 +234,7 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
                           aria-label={`View image ${i + 1}`}
                           className={`h-2 w-2 rounded-full transition-all ${
                             i === selectedImageIndex
-                              ? 'scale-110 bg-maroon'
+                              ? 'scale-110 bg-gold-dark'
                               : 'bg-charcoal/30 hover:bg-charcoal/50'
                           }`}
                         />
@@ -275,7 +275,7 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
               <Link
                 href={`/category/${product.category.slug}`}
                 prefetch
-                className="text-xs tracking-wider text-maroon uppercase hover:underline"
+                className="text-xs tracking-wider text-gold-dark uppercase hover:underline"
               >
                 {product.category.name}
               </Link>
@@ -308,7 +308,7 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
 
             <div className="mt-6">
               <p className="text-sm font-medium text-brown">
-                Color: <span className="text-maroon">{selectedColor?.name}</span>
+                Color: <span className="text-gold-dark">{selectedColor?.name}</span>
               </p>
               <div className="mt-2 flex flex-wrap items-center gap-3 sm:gap-2">
                 {product.colors.map((color) => {
@@ -357,7 +357,7 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
               <p className="mt-4 text-sm">
                 <InstagramAppLink
                   instagramUrl={selectedColor.instagramVideoUrl}
-                  className="font-medium text-maroon underline underline-offset-4 transition-colors hover:text-gold"
+                  className="font-medium text-gold-dark underline underline-offset-4 transition-colors hover:text-gold"
                 >
                   Click here to watch on Instagram
                 </InstagramAppLink>
@@ -367,13 +367,13 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
             {product.fabric && (
               <p className="mt-4 text-sm text-brown-light">
                 <span className="font-medium text-brown">Fabric:</span>{' '}
-                <span className="text-maroon">{product.fabric}</span>
+                <span className="text-gold-dark">{product.fabric}</span>
               </p>
             )}
             {formattedWeight ? (
               <p className="mt-2 text-sm text-brown-light">
                 <span className="font-medium text-brown">Weight:</span>{' '}
-                <span className="text-maroon">{formattedWeight}</span>
+                <span className="text-gold-dark">{formattedWeight}</span>
               </p>
             ) : null}
 
@@ -398,7 +398,7 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
                   isComingSoon: product.isComingSoon,
                   isOutOfStock: isProductFullyOutOfStock(product),
                 }}
-                className="border border-maroon/15"
+                className="border border-gold/15"
               />
             </div>
 
@@ -414,7 +414,7 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
                       }
                       updateQuantity(selectedCartItem.productColorId, selectedCartItem.quantity - 1);
                     }}
-                    className="rounded p-1.5 transition-colors hover:bg-maroon/30 sm:p-2"
+                    className="rounded p-1.5 transition-colors hover:bg-gold/30 sm:p-2"
                     aria-label="Decrease cart quantity"
                   >
                     <Minus className="h-3 w-3 sm:h-4 sm:w-4" />
@@ -428,7 +428,7 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
                       updateQuantity(selectedCartItem.productColorId, selectedCartItem.quantity + 1)
                     }
                     disabled={selectedCartItem.quantity >= availableStock}
-                    className="rounded p-1.5 transition-colors hover:bg-maroon/30 disabled:cursor-not-allowed disabled:opacity-40 sm:p-2"
+                    className="rounded p-1.5 transition-colors hover:bg-gold/30 disabled:cursor-not-allowed disabled:opacity-40 sm:p-2"
                     aria-label="Increase cart quantity"
                   >
                     <Plus className="h-3 w-3 sm:h-4 sm:w-4" />
@@ -459,7 +459,7 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
               ) : null}
             </div>
 
-            <div className="mt-6 overflow-hidden rounded-xl border border-orange-200/80 bg-gradient-to-br from-orange-50 via-white to-red-50 shadow-sm">
+            <div className="mt-6 overflow-hidden rounded-xl border border-gold/40 bg-gradient-to-br from-beige via-white to-ivory shadow-sm">
               <div className="flex items-center gap-2 border-b border-orange-100 bg-orange-100/60 px-4 py-3">
                 <span className="flex h-8 w-8 items-center justify-center rounded-full bg-orange-500 text-white shadow-sm">
                   <Flame className="h-4 w-4" aria-hidden />
@@ -491,20 +491,20 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
 
             <div className="mt-10 space-y-6 border-t border-gold/20 pt-8">
               <div>
-                <h2 className="font-serif text-lg text-maroon">Description</h2>
+                <h2 className="font-serif text-lg text-gold-dark">Description</h2>
                 <p className="mt-2 text-sm leading-relaxed text-brown-light">{product.description}</p>
               </div>
 
               {productDetailPoints.length > 0 ? (
                   <div>
-                    <h2 className="font-serif text-lg text-maroon">Product details</h2>
+                    <h2 className="font-serif text-lg text-gold-dark">Product details</h2>
                     <ul className="mt-3 space-y-2">
                       {productDetailPoints.map((point, index) => (
                         <li
                           key={`${index}-${point}`}
                           className="flex gap-2.5 text-sm leading-relaxed text-brown-light"
                         >
-                          <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-maroon" aria-hidden />
+                          <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-gold-dark" aria-hidden />
                           <span>{point}</span>
                         </li>
                       ))}

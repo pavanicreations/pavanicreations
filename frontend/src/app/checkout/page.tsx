@@ -1119,7 +1119,7 @@ export default function CheckoutPage() {
         <button
           type="button"
           onClick={() => router.back()}
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-maroon transition-colors hover:text-charcoal sm:mt-4"
+          className="inline-flex items-center gap-1.5 text-sm font-medium text-gold-dark transition-colors hover:text-charcoal sm:mt-4"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden />
           Back
@@ -1168,7 +1168,7 @@ export default function CheckoutPage() {
                             <div className="min-w-0">
                               <Link
                                 href={`/product/${item.slug}`}
-                                className="line-clamp-2 font-serif text-[0.95rem] leading-snug text-charcoal transition-colors hover:text-maroon sm:text-base"
+                                className="line-clamp-2 font-serif text-[0.95rem] leading-snug text-charcoal transition-colors hover:text-gold-dark sm:text-base"
                               >
                                 {item.productName}
                               </Link>
@@ -1191,7 +1191,7 @@ export default function CheckoutPage() {
                               <button
                                 type="button"
                                 onClick={() => updateQuantity(item.productColorId, item.quantity - 1)}
-                                className="flex h-8 w-8 items-center justify-center text-charcoal transition-colors hover:text-maroon"
+                                className="flex h-8 w-8 items-center justify-center text-charcoal transition-colors hover:text-gold-dark"
                                 aria-label="Decrease quantity"
                               >
                                 <Minus className="h-3.5 w-3.5" />
@@ -1202,7 +1202,7 @@ export default function CheckoutPage() {
                               <button
                                 type="button"
                                 onClick={() => updateQuantity(item.productColorId, item.quantity + 1)}
-                                className="flex h-8 w-8 items-center justify-center text-charcoal transition-colors hover:text-maroon"
+                                className="flex h-8 w-8 items-center justify-center text-charcoal transition-colors hover:text-gold-dark"
                                 aria-label="Increase quantity"
                               >
                                 <Plus className="h-3.5 w-3.5" />
@@ -1360,7 +1360,7 @@ export default function CheckoutPage() {
                                 </span>
                               </span>
                               <span className="mt-0.5 flex flex-col gap-0.5">
-                                <span className="text-[11px] font-medium text-maroon">
+                                <span className="text-[11px] font-medium text-gold-dark">
                                   {formatQuickEtaLabel(quickQuote.etaMinutes)}
                                 </span>
                               </span>
@@ -1585,13 +1585,13 @@ export default function CheckoutPage() {
                   )}
                   {isIndia && preferredShipping === 'QUICK' && quickQuote && shippingStatus === 'ready' ? (
                     <div
-                      className="mt-4 rounded-lg border border-maroon/25 bg-maroon/[0.06] px-3.5 py-3"
+                      className="mt-4 rounded-lg border border-gold/25 bg-gold/[0.06] px-3.5 py-3"
                       aria-live="polite"
                     >
                       <p className="text-[11px] font-semibold uppercase tracking-wider text-charcoal/55">
                         Instant delivery
                       </p>
-                      <p className="mt-1.5 text-sm font-medium text-maroon">
+                      <p className="mt-1.5 text-sm font-medium text-gold-dark">
                         {formatQuickEtaLabel(quickQuote.etaMinutes)}
                       </p>
                       {quickQuote.courierName ? (
@@ -1622,7 +1622,7 @@ export default function CheckoutPage() {
                               ? 'Delivery fee'
                               : 'Shipping'}
                         {preferredShipping === 'QUICK' && quickQuote && shippingStatus === 'ready' ? (
-                          <span className="mt-0.5 block text-xs font-medium text-maroon">
+                          <span className="mt-0.5 block text-xs font-medium text-gold-dark">
                             {formatQuickEtaLabel(quickQuote.etaMinutes)}
                           </span>
                         ) : !isIndia && shippingStatus === 'ready' && shippingMessage ? (
@@ -1682,7 +1682,7 @@ export default function CheckoutPage() {
                   <button
                     type="button"
                     onClick={() => router.back()}
-                    className="mt-4 inline-flex w-full items-center justify-center gap-1.5 text-sm font-medium text-maroon transition-colors hover:text-charcoal"
+                    className="mt-4 inline-flex w-full items-center justify-center gap-1.5 text-sm font-medium text-gold-dark transition-colors hover:text-charcoal"
                   >
                     <ArrowLeft className="h-4 w-4" aria-hidden />
                     Back

@@ -181,7 +181,7 @@ export function NavbarSearch({ onNavigate, className }: NavbarSearchProps) {
                     aria-selected={active}
                     className={cn(
                       'flex w-full items-center gap-3 px-3 py-2.5 text-left transition-colors',
-                      active ? 'bg-maroon/8' : 'hover:bg-maroon/5',
+                      active ? 'bg-gold/8' : 'hover:bg-gold/5',
                     )}
                     onMouseEnter={() => setActiveIndex(index)}
                     onClick={() => goToProduct(product.slug)}
@@ -203,7 +203,7 @@ export function NavbarSearch({ onNavigate, className }: NavbarSearchProps) {
                       </span>
                       <span className="mt-0.5 block truncate text-[0.7rem] tracking-wide text-brown-light">
                         SKU {product.sku}
-                        <span className="mx-1.5 text-maroon/30">·</span>
+                        <span className="mx-1.5 text-gold-dark/30">·</span>
                         Rs. {formatAmount(product.effectivePrice)}
                       </span>
                     </span>
@@ -220,7 +220,7 @@ export function NavbarSearch({ onNavigate, className }: NavbarSearchProps) {
             closeAll();
             onNavigate?.();
           }}
-          className="block border-t border-maroon/10 px-4 py-2.5 text-center text-xs font-semibold tracking-wider text-maroon hover:bg-maroon/5"
+          className="block border-t border-gold/10 px-4 py-2.5 text-center text-xs font-semibold tracking-wider text-gold-dark hover:bg-gold/5"
         >
           View all results
         </Link>
@@ -235,8 +235,8 @@ export function NavbarSearch({ onNavigate, className }: NavbarSearchProps) {
         <label htmlFor={inputId} className="sr-only">
           Search by product name or SKU
         </label>
-        <div className="flex w-40 items-center gap-2 rounded-full border border-maroon/20 bg-cream/90 px-3 py-1.5 transition-colors focus-within:border-maroon/45 focus-within:ring-2 focus-within:ring-maroon/10 xl:w-56 2xl:w-64">
-          <Search className="h-4 w-4 shrink-0 text-maroon/70" strokeWidth={1.75} aria-hidden />
+        <div className="flex w-40 items-center gap-2 rounded-full border border-gold/20 bg-cream/90 px-3 py-1.5 transition-colors focus-within:border-gold/45 focus-within:ring-2 focus-within:ring-gold/10 xl:w-56 2xl:w-64">
+          <Search className="h-4 w-4 shrink-0 text-gold-dark/70" strokeWidth={1.75} aria-hidden />
           <input
             ref={desktopInputRef}
             id={inputId}
@@ -252,7 +252,7 @@ export function NavbarSearch({ onNavigate, className }: NavbarSearchProps) {
             spellCheck={false}
             className="min-w-0 flex-1 bg-transparent text-sm text-charcoal outline-none placeholder:text-brown-light"
           />
-          {loading && <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-maroon/60" />}
+          {loading && <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-gold-dark/60" />}
           {query ? (
             <button
               type="button"
@@ -270,7 +270,7 @@ export function NavbarSearch({ onNavigate, className }: NavbarSearchProps) {
           ) : null}
         </div>
         {showPanel && !mobileOpen ? (
-          <div className="absolute right-0 top-[calc(100%+0.4rem)] z-50 w-[min(92vw,22rem)] overflow-hidden rounded-xl border border-maroon/15 bg-cream shadow-lg sm:w-80">
+          <div className="absolute right-0 top-[calc(100%+0.4rem)] z-50 w-[min(92vw,22rem)] overflow-hidden rounded-xl border border-gold/15 bg-cream shadow-lg sm:w-80">
             {renderSuggestionList()}
           </div>
         ) : null}
@@ -279,7 +279,7 @@ export function NavbarSearch({ onNavigate, className }: NavbarSearchProps) {
       {/* Mobile search trigger */}
       <button
         type="button"
-        className="inline-flex text-charcoal transition-colors hover:text-maroon lg:hidden"
+        className="inline-flex text-charcoal transition-colors hover:text-gold-dark lg:hidden"
         aria-label="Search products"
         aria-expanded={mobileOpen}
         onClick={() => {
@@ -299,10 +299,10 @@ export function NavbarSearch({ onNavigate, className }: NavbarSearchProps) {
             aria-label="Close search"
             onClick={closeAll}
           />
-          <div className="absolute inset-x-0 top-0 border-b border-maroon/10 bg-cream shadow-lg">
+          <div className="absolute inset-x-0 top-0 border-b border-gold/10 bg-cream shadow-lg">
             <form onSubmit={handleSubmit} className="px-4 py-3" role="search">
-              <div className="flex items-center gap-2 rounded-full border border-maroon/20 bg-cream px-3 py-2 focus-within:border-maroon/45 focus-within:ring-2 focus-within:ring-maroon/10">
-                <Search className="h-4 w-4 shrink-0 text-maroon/70" strokeWidth={1.75} aria-hidden />
+              <div className="flex items-center gap-2 rounded-full border border-gold/20 bg-cream px-3 py-2 focus-within:border-gold/45 focus-within:ring-2 focus-within:ring-gold/10">
+                <Search className="h-4 w-4 shrink-0 text-gold-dark/70" strokeWidth={1.75} aria-hidden />
                 <input
                   ref={mobileInputRef}
                   type="text"
@@ -321,7 +321,7 @@ export function NavbarSearch({ onNavigate, className }: NavbarSearchProps) {
                   enterKeyHint="search"
                   className="min-w-0 flex-1 bg-transparent text-sm text-charcoal outline-none placeholder:text-brown-light"
                 />
-                {loading && <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-maroon/60" />}
+                {loading && <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-gold-dark/60" />}
                 <button
                   type="button"
                   className="shrink-0 text-brown-light hover:text-charcoal"
@@ -343,9 +343,9 @@ export function NavbarSearch({ onNavigate, className }: NavbarSearchProps) {
             </form>
 
             {showPanel ? (
-              <div className="border-t border-maroon/10 bg-cream">{renderSuggestionList()}</div>
+              <div className="border-t border-gold/10 bg-cream">{renderSuggestionList()}</div>
             ) : (
-              <p className="border-t border-maroon/10 px-4 py-4 text-center text-xs text-brown-light">
+              <p className="border-t border-gold/10 px-4 py-4 text-center text-xs text-brown-light">
                 Type a product name or SKU to search
               </p>
             )}

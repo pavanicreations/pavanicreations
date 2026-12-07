@@ -85,7 +85,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     >
       <head>
         <link rel="manifest" href="/manifest.json" />
-        <meta name="theme-color" content="#fcf9f6" />
+        <meta name="theme-color" content="#ffffff" />
         <link rel="preconnect" href={API_ORIGIN} />
         <link rel="dns-prefetch" href={API_ORIGIN} />
         <script

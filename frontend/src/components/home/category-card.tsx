@@ -41,8 +41,8 @@ export function CategoryCard({ category }: CategoryCardProps) {
             quality={100}
           />
         ) : (
-          <div className="flex h-full items-center justify-center bg-gradient-to-b from-beige to-maroon/10">
-            <span className="font-serif text-4xl text-maroon/20">{category.name.charAt(0)}</span>
+          <div className="flex h-full items-center justify-center bg-gradient-to-b from-beige to-gold/10">
+            <span className="font-serif text-4xl text-gold-dark/20">{category.name.charAt(0)}</span>
           </div>
         )}
         {/* Dark overlay gradient only at the bottom for text legibility */}

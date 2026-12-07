@@ -178,7 +178,7 @@ export function getTrackingStepLabel(step: string, profile: DeliveryTrackingProf
 export function getDeliveryBadgeStyles(type: DeliveryType): string {
   switch (type) {
     case 'QUICK':
-      return 'border-maroon/25 bg-maroon/10 text-maroon';
+      return 'border-gold/25 bg-gold/10 text-gold-dark';
     case 'INTERNATIONAL':
       return 'border-indigo-300/80 bg-indigo-50 text-indigo-900';
     default:

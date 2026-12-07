@@ -24,8 +24,8 @@ export default async function CollectionsPage() {
       <ProductRoutesPrefetch slugs={products.slice(0, 24).map((p) => p.slug)} />
       <div className="bg-beige py-6 pattern-mandala sm:py-12">
         <div className="mx-auto max-w-[90rem] px-4 text-center sm:px-6 lg:px-10">
-          <p className="text-xs font-semibold tracking-[0.3em] text-maroon">COLLECTION</p>
-          <h1 className="mt-2 font-serif text-3xl tracking-[0.1em] text-charcoal sm:text-4xl">
+          <p className="text-xs font-semibold tracking-[0.3em] text-gold-dark">COLLECTION</p>
+          <h1 className="mt-2 font-serif text-3xl tracking-[0.1em] text-gold-dark sm:text-4xl">
             ALL COLLECTIONS
           </h1>
         </div>

@@ -89,7 +89,7 @@ function RefundTrackingBlock({
             <button
               type="button"
               onClick={() => void copyCouponCode()}
-              className="shrink-0 rounded border border-beige px-2 py-0.5 text-[11px] font-medium text-maroon hover:bg-beige/40"
+              className="shrink-0 rounded border border-beige px-2 py-0.5 text-[11px] font-medium text-gold-dark hover:bg-beige/40"
             >
               {copied ? 'Copied' : 'Copy'}
             </button>

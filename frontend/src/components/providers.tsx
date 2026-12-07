@@ -51,9 +51,9 @@ export function Providers({ children }: { children: ReactNode }) {
         toastOptions={{
           duration: 1800,
           style: {
-            background: '#fcf9f6',
-            border: '1px solid #7a0012',
-            color: '#333333',
+            background: '#ffffff',
+            border: '1px solid #c5a059',
+            color: '#111111',
             fontFamily: 'var(--font-poppins), sans-serif',
           },
         }}

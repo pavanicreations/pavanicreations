@@ -54,8 +54,8 @@ export function CollectionFilters({ categories, activeSlug }: CollectionFiltersP
             className={cn(
               'inline-flex shrink-0 items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold tracking-[0.12em] transition-all',
               !activeSlug
-                ? 'bg-maroon text-white shadow-sm shadow-maroon/20'
-                : 'bg-white text-charcoal ring-1 ring-black/8 hover:ring-maroon/30 hover:text-maroon',
+                ? 'bg-gold-dark text-white shadow-sm shadow-gold/20'
+                : 'bg-white text-charcoal ring-1 ring-black/8 hover:ring-gold/30 hover:text-gold-dark',
             )}
           >
             All
@@ -75,8 +75,8 @@ export function CollectionFilters({ categories, activeSlug }: CollectionFiltersP
                 className={cn(
                   'inline-flex shrink-0 items-center gap-2 rounded-full py-1.5 pl-1.5 pr-4 text-xs font-medium tracking-[0.08em] transition-all',
                   isActive
-                    ? 'bg-maroon font-semibold text-white shadow-sm shadow-maroon/20'
-                    : 'bg-white text-charcoal ring-1 ring-black/8 hover:ring-maroon/30 hover:text-maroon',
+                    ? 'bg-gold-dark font-semibold text-white shadow-sm shadow-gold/20'
+                    : 'bg-white text-charcoal ring-1 ring-black/8 hover:ring-gold/30 hover:text-gold-dark',
                 )}
               >
                 <span
@@ -97,7 +97,7 @@ export function CollectionFilters({ categories, activeSlug }: CollectionFiltersP
                     <span
                       className={cn(
                         'flex h-full w-full items-center justify-center font-serif text-[0.7rem]',
-                        isActive ? 'text-white/80' : 'text-maroon/40',
+                        isActive ? 'text-white/80' : 'text-gold-dark/40',
                       )}
                     >
                       {cat.name.charAt(0)}

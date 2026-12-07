@@ -69,7 +69,7 @@ export default function LikedProductsPage() {
           </div>
         ) : items.length === 0 ? (
           <div className="flex flex-col items-center justify-center px-4 py-16 text-center">
-            <Heart className="h-12 w-12 text-maroon/40" strokeWidth={1.25} />
+            <Heart className="h-12 w-12 text-gold-dark/40" strokeWidth={1.25} />
             <h2 className="mt-4 font-medium text-charcoal">No liked products yet</h2>
             <p className="mt-2 max-w-md text-sm text-brown-light">
               Tap the heart on any saree to save it here.

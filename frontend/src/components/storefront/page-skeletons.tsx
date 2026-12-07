@@ -25,7 +25,7 @@ export function CollectionPageSkeleton() {
       <div className="mx-auto max-w-[90rem] px-4 py-8 sm:px-6 lg:px-10">
         <div className="mb-8 flex flex-wrap gap-3">
           {Array.from({ length: 5 }).map((_, i) => (
-            <div key={i} className="h-8 w-20 animate-pulse rounded border border-maroon/10 bg-beige" />
+            <div key={i} className="h-8 w-20 animate-pulse rounded border border-gold/10 bg-beige" />
           ))}
         </div>
         <ProductGridSkeleton />

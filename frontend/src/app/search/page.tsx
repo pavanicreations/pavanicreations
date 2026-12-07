@@ -59,7 +59,7 @@ export default async function SearchPage({ searchParams }: Props) {
         )}
 
         <p className="mt-10">
-          <Link href="/collections" className="text-sm font-medium text-maroon hover:text-maroon-dark">
+          <Link href="/collections" className="text-sm font-medium text-gold-dark hover:text-gold-dark">
             Browse all collections →
           </Link>
         </p>

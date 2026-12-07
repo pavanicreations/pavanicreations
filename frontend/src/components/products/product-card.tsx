@@ -55,7 +55,7 @@ export function ProductCard({ product, variant = 'default', priority = false }: 
             <div className="flex h-full items-center justify-center text-muted">No Image</div>
           )}
           {discount > 0 && (
-            <span className="absolute left-3 top-3 bg-maroon px-2 py-0.5 text-[0.65rem] font-semibold tracking-wide text-white">
+            <span className="absolute left-3 top-3 bg-gold-dark px-2 py-0.5 text-[0.65rem] font-semibold tracking-wide text-white">
               {discount}% OFF
             </span>
           )}
@@ -75,7 +75,7 @@ export function ProductCard({ product, variant = 'default', priority = false }: 
             />
           </div>
           {product.isComingSoon ? (
-            <span className="absolute inset-0 flex items-center justify-center bg-cream/80 text-sm font-semibold tracking-wide text-maroon">
+            <span className="absolute inset-0 flex items-center justify-center bg-cream/80 text-sm font-semibold tracking-wide text-gold-dark">
               Coming Soon
             </span>
           ) : (
@@ -87,7 +87,7 @@ export function ProductCard({ product, variant = 'default', priority = false }: 
           )}
         </div>
         <div className="px-2 py-3 text-center sm:px-3 sm:py-4 sm:text-left">
-          <h3 className="line-clamp-2 font-serif text-sm text-maroon transition-colors group-hover:text-maroon-dark sm:text-base">
+          <h3 className="line-clamp-2 font-serif text-sm text-gold-dark transition-colors group-hover:text-gold-dark sm:text-base">
             {product.name}
           </h3>
           <div className="mt-1 flex flex-wrap items-baseline justify-center gap-x-2 gap-y-0.5 sm:justify-start">
@@ -105,7 +105,7 @@ export function ProductCard({ product, variant = 'default', priority = false }: 
             )}
           </div>
           {product.displaySoldCount > 0 && (
-            <p className="mt-1 text-[0.65rem] font-medium text-maroon sm:text-xs">
+            <p className="mt-1 text-[0.65rem] font-medium text-gold-dark sm:text-xs">
               🔥 {product.displaySoldCount} customers chose this
             </p>
           )}

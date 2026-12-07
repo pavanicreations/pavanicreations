@@ -47,7 +47,7 @@ export default function ContactPage() {
               <Mail className="h-5 w-5 text-gold mt-1" />
               <div>
                 <h3 className="font-medium">Email</h3>
-                <a href={`mailto:${email}`} className="text-sm text-brown-light hover:text-maroon">
+                <a href={`mailto:${email}`} className="text-sm text-brown-light hover:text-gold-dark">
                   {email}
                 </a>
               </div>
@@ -56,7 +56,7 @@ export default function ContactPage() {
               <Phone className="h-5 w-5 text-gold mt-1" />
               <div>
                 <h3 className="font-medium">Phone</h3>
-                <a href={`tel:${phone.replace(/\s/g, '')}`} className="text-sm text-brown-light hover:text-maroon">
+                <a href={`tel:${phone.replace(/\s/g, '')}`} className="text-sm text-brown-light hover:text-gold-dark">
                   {phone}
                 </a>
               </div>

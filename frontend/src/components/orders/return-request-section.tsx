@@ -269,7 +269,7 @@ export function ReturnRequestSection({ order, phone, onSubmitted }: ReturnReques
                               type="button"
                               onClick={() => setItemQty(item.id, selected - 1, maxQty)}
                               disabled={selected <= 1}
-                              className="flex h-8 w-8 items-center justify-center text-charcoal transition-colors hover:text-maroon disabled:cursor-not-allowed disabled:opacity-40"
+                              className="flex h-8 w-8 items-center justify-center text-charcoal transition-colors hover:text-gold-dark disabled:cursor-not-allowed disabled:opacity-40"
                               aria-label="Decrease quantity"
                             >
                               <Minus className="h-3.5 w-3.5" />
@@ -281,7 +281,7 @@ export function ReturnRequestSection({ order, phone, onSubmitted }: ReturnReques
                               type="button"
                               onClick={() => setItemQty(item.id, selected + 1, maxQty)}
                               disabled={selected >= maxQty}
-                              className="flex h-8 w-8 items-center justify-center text-charcoal transition-colors hover:text-maroon disabled:cursor-not-allowed disabled:opacity-40"
+                              className="flex h-8 w-8 items-center justify-center text-charcoal transition-colors hover:text-gold-dark disabled:cursor-not-allowed disabled:opacity-40"
                               aria-label="Increase quantity"
                             >
                               <Plus className="h-3.5 w-3.5" />

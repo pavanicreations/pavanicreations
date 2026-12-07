@@ -49,7 +49,7 @@ export function NewsletterBanner() {
   };
 
   return (
-    <section className="bg-maroon py-10 sm:py-12" aria-label="VIP list signup">
+    <section className="bg-ink py-10 sm:py-12" aria-label="VIP list signup">
       <div className="mx-auto flex max-w-[90rem] flex-col items-center gap-6 px-4 sm:flex-row sm:justify-between sm:px-10">
         <div className="flex items-start gap-4 text-white sm:max-w-lg">
           <Gift className="mt-1 h-6 w-6 shrink-0 text-gold" strokeWidth={1.5} />

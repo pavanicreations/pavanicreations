@@ -73,7 +73,7 @@ const ShowcaseTile = memo(function ShowcaseTile({
       <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex flex-col items-center bg-gradient-to-t from-black/60 to-transparent px-2 pb-3 pt-12">
         <button
           type="button"
-          className="pointer-events-none rounded-full bg-cream/95 px-4 py-1.5 text-[9px] font-bold uppercase tracking-widest text-maroon shadow-sm transition group-hover:bg-white sm:text-[10px]"
+          className="pointer-events-none rounded-full bg-cream/95 px-4 py-1.5 text-[9px] font-bold uppercase tracking-widest text-gold-dark shadow-sm transition group-hover:bg-white sm:text-[10px]"
         >
           View
         </button>

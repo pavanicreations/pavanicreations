@@ -239,7 +239,7 @@ function ShowcaseFeedBody({ items, startIndex }: { items: ShowcaseItem[]; startI
     return (
       <div className="flex min-h-[50vh] flex-col items-center justify-center gap-4 px-6 text-center">
         <p className="text-brown-light">No showcase videos yet.</p>
-        <Link href="/#showcase" className="text-sm font-medium text-maroon">
+        <Link href="/#showcase" className="text-sm font-medium text-gold-dark">
           Back to Pavani Showcase
         </Link>
       </div>

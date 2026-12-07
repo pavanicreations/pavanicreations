@@ -38,13 +38,13 @@ export function ProductLikeButton({
       aria-label={liked ? 'Unlike product' : 'Like product'}
       aria-pressed={liked}
       className={cn(
-        'inline-flex items-center justify-center rounded-full bg-white/95 text-maroon shadow-sm transition-colors hover:bg-white',
+        'inline-flex items-center justify-center rounded-full bg-white/95 text-gold-dark shadow-sm transition-colors hover:bg-white',
         size === 'md' ? 'h-11 w-11' : 'h-8 w-8',
         className,
       )}
     >
       <Heart
-        className={cn(iconClass, hydrated && liked ? 'fill-maroon text-maroon' : 'text-maroon')}
+        className={cn(iconClass, hydrated && liked ? 'fill-gold text-gold-dark' : 'text-gold-dark')}
         strokeWidth={1.75}
       />
     </button>

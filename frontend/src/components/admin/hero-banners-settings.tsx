@@ -16,9 +16,9 @@ const emptyForm = {
   brandText: '',
   title: '',
   subtitle: '',
-  brandColor: '#7a0012',
+  brandColor: '#8a6414',
   titleColor: '#333333',
-  subtitleColor: '#7a0012',
+  subtitleColor: '#8a6414',
   linkUrl: '',
   sortOrder: '0',
   isActive: true,
@@ -179,9 +179,9 @@ export function HeroBannersSettings() {
       brandText: banner.brandText || '',
       title: banner.title || '',
       subtitle: banner.subtitle || '',
-      brandColor: banner.brandColor || '#7a0012',
+      brandColor: banner.brandColor || '#8a6414',
       titleColor: banner.titleColor || '#333333',
-      subtitleColor: banner.subtitleColor || '#7a0012',
+      subtitleColor: banner.subtitleColor || '#8a6414',
       linkUrl: banner.linkUrl || '',
       sortOrder: String(banner.sortOrder),
       isActive: banner.isActive,
@@ -279,10 +279,10 @@ export function HeroBannersSettings() {
             className="rounded-xl border border-[#e2e8f0] p-4"
             style={{
               background:
-                'linear-gradient(135deg, rgba(122,0,18,0.08), rgba(197,160,89,0.12))',
+                'linear-gradient(135deg, rgba(17,17,17,0.06), rgba(197,160,89,0.18))',
             }}
           >
-            <p className="text-[0.65rem] font-semibold tracking-[0.25em] text-[#7a0012]">
+            <p className="text-[0.65rem] font-semibold tracking-[0.25em] text-[#8a6414]">
               PREVIEW
             </p>
             {previewBrand ? (
@@ -410,7 +410,7 @@ export function HeroBannersSettings() {
                     {banner.brandText ? (
                       <p
                         className="text-[0.65rem] font-semibold tracking-[0.2em]"
-                        style={{ color: banner.brandColor || '#7a0012' }}
+                        style={{ color: banner.brandColor || '#8a6414' }}
                         lang="te"
                       >
                         {banner.brandText}

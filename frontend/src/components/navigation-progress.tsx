@@ -95,10 +95,10 @@ export function NavigationProgress() {
 
   return (
     <div
-      className="pointer-events-none fixed inset-x-0 top-0 z-[100] h-0.5 overflow-hidden bg-maroon/15"
+      className="pointer-events-none fixed inset-x-0 top-0 z-[100] h-0.5 overflow-hidden bg-gold/15"
       aria-hidden
     >
-      <div className="h-full w-1/3 animate-[navigation-progress_0.8s_ease-in-out_infinite] bg-maroon" />
+      <div className="h-full w-1/3 animate-[navigation-progress_0.8s_ease-in-out_infinite] bg-gold-dark" />
     </div>
   );
 }

@@ -35,7 +35,7 @@ export function StoreCreditCouponCard({ order }: { order: Order }) {
           <button
             type="button"
             onClick={() => void copyCouponCode()}
-            className="shrink-0 rounded-md border border-beige bg-white px-3 py-1.5 text-xs font-medium text-maroon hover:bg-beige/40"
+            className="shrink-0 rounded-md border border-beige bg-white px-3 py-1.5 text-xs font-medium text-gold-dark hover:bg-beige/40"
           >
             {copied ? 'Copied' : 'Copy code'}
           </button>
