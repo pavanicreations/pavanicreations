@@ -1,0 +1,519 @@
+'use client';
+
+import { useState, useCallback, useEffect, Suspense } from 'react';
+import Link from 'next/link';
+import Image from 'next/image';
+import { useSearchParams } from 'next/navigation';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { ChevronDown, ChevronRight, Phone, ShoppingBag } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Footer } from '@/components/layout/footer';
+import { OrderTrackingTimeline } from '@/components/orders/order-tracking-timeline';
+import { DeliveryTypeBadge } from '@/components/orders/delivery-type-badge';
+import { StoreCreditCouponCard } from '@/components/orders/store-credit-coupon-card';
+import { shouldHideOrderTracking } from '@/components/orders/order-payment-status-notice';
+import {
+  DAMAGE_CONTACT_DISPLAY,
+  DAMAGE_CONTACT_PHONE,
+  formatReturnDeadline,
+  getCustomerFacingOrderStatus,
+  shouldShowDamageContactNotice,
+} from '@/lib/order-return';
+import { useCustomerAuth } from '@/components/customer-auth-provider';
+import { orderService } from '@/services/store.service';
+import { getApiErrorMessage } from '@/lib/api-error';
+import {
+  cn,
+  formatPrice,
+  formatDateTime,
+  getOrderStatusColor,
+  getOrderStatusLabel,
+  formatShortOrderNumber,
+  formatPaymentMethodLabel,
+  formatCouponDiscountLabel,
+} from '@/lib/utils';
+import { useCustomerOrderRealtime } from '@/hooks/use-customer-order-realtime';
+import { getOrderListStatusLine, resolveDeliveryType, isOrderShipmentBooked, formatCarrierDeliveryStatusLine } from '@/lib/order-delivery-display';
+import type { Order } from '@/types';
+
+function OrderCardSkeleton() {
+  return (
+    <div className="animate-pulse overflow-hidden rounded-lg border border-beige bg-white">
+      <div className="flex gap-4 p-4">
+        <div className="h-[88px] w-[68px] shrink-0 rounded bg-beige" />
+        <div className="min-w-0 flex-1 space-y-2.5 py-1">
+          <div className="h-4 w-4/5 rounded bg-beige" />
+          <div className="h-3 w-2/5 rounded bg-beige" />
+          <div className="h-3 w-3/5 rounded bg-beige" />
+          <div className="h-4 w-1/4 rounded bg-beige" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default function MyOrdersPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-[60vh] bg-beige/20">
+          <div className="mx-auto max-w-3xl space-y-3 px-4 py-6 sm:px-6 sm:py-8">
+            <OrderCardSkeleton />
+            <OrderCardSkeleton />
+          </div>
+        </div>
+      }
+    >
+      <MyOrdersPageContent />
+    </Suspense>
+  );
+}
+
+function MyOrdersPageContent() {
+  const queryClient = useQueryClient();
+  const searchParams = useSearchParams();
+  const focusOrderParam = searchParams.get('order')?.trim() || '';
+  const { customer, isLoading: authLoading, openLogin } = useCustomerAuth();
+  const [expandedOrderId, setExpandedOrderId] = useState<string | null>(null);
+
+  const customerId = customer?.id ?? '';
+  const customerPhone = customer?.phone ?? '';
+
+  const {
+    data: orders = [],
+    isLoading: ordersLoading,
+    error: ordersError,
+  } = useQuery({
+    queryKey: ['my-orders', customerId],
+    queryFn: () => orderService.getMyOrders(),
+    enabled: Boolean(customerId) && !authLoading,
+    staleTime: 30_000,
+    // Realtime pushes are keyed by phone; fall back to polling for accounts without one.
+    refetchInterval: customerPhone ? false : 30_000,
+  });
+
+  const handleOrdersUpdate = useCallback(
+    (updated: Order[]) => {
+      queryClient.setQueryData(['my-orders', customerId], updated);
+    },
+    [queryClient, customerId],
+  );
+
+  useCustomerOrderRealtime(customerPhone || null, handleOrdersUpdate);
+
+  useEffect(() => {
+    if (authLoading || customer) return;
+    const next = focusOrderParam
+      ? `/my-orders?order=${encodeURIComponent(focusOrderParam)}`
+      : '/my-orders';
+    openLogin({ next });
+  }, [authLoading, customer, focusOrderParam, openLogin]);
+
+  useEffect(() => {
+    if (!focusOrderParam || orders.length === 0) return;
+    const match = orders.find(
+      (order) =>
+        order.id === focusOrderParam ||
+        order.orderNumber === focusOrderParam ||
+        formatShortOrderNumber(order.orderNumber) === focusOrderParam,
+    );
+    if (!match) return;
+    setExpandedOrderId(match.id);
+    const timer = window.setTimeout(() => {
+      document.getElementById(`order-${match.id}`)?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'start',
+      });
+    }, 120);
+    return () => window.clearTimeout(timer);
+  }, [focusOrderParam, orders]);
+
+  const toggleOrder = (orderId: string) => {
+    setExpandedOrderId((current) => (current === orderId ? null : orderId));
+  };
+
+  const showSkeleton = authLoading || !customer || ordersLoading;
+  const loadError = ordersError ? getApiErrorMessage(ordersError) : null;
+
+  return (
+    <>
+      <div className="min-h-[60vh] bg-beige/20">
+        <div className="mx-auto max-w-3xl px-4 py-6 sm:px-6 sm:py-8">
+          <div className="mb-6 flex items-end justify-between gap-4 border-b border-beige pb-4">
+            <div>
+              <h1 className="font-serif text-2xl text-charcoal sm:text-3xl">My Orders</h1>
+              {customer && !showSkeleton && orders.length > 0 ? (
+                <p className="mt-1 text-sm text-brown-light">
+                  {orders.length} {orders.length === 1 ? 'order' : 'orders'}
+                </p>
+              ) : null}
+            </div>
+          </div>
+
+          {showSkeleton ? (
+            <div className="space-y-3">
+              <OrderCardSkeleton />
+              <OrderCardSkeleton />
+              <OrderCardSkeleton />
+            </div>
+          ) : loadError ? (
+            <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-8 text-center">
+              <p className="text-sm font-medium text-red-800">{loadError}</p>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="mt-4"
+                onClick={() => void queryClient.invalidateQueries({ queryKey: ['my-orders'] })}
+              >
+                Try again
+              </Button>
+            </div>
+          ) : orders.length === 0 ? (
+            <div className="rounded-lg border border-beige bg-white px-6 py-16 text-center">
+              <ShoppingBag className="mx-auto h-12 w-12 text-gold/70" strokeWidth={1.25} />
+              <h2 className="mt-4 font-medium text-charcoal">No orders yet</h2>
+              <p className="mt-2 text-sm text-brown-light">
+                When you place an order, it will appear here automatically.
+              </p>
+              <Link href="/collections" className="mt-6 inline-block">
+                <Button variant="gold">Start Shopping</Button>
+              </Link>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {orders.map((order) => {
+                const displayStatus = getCustomerFacingOrderStatus(order);
+                const isExpanded = expandedOrderId === order.id;
+                const firstItem = order.items[0];
+                const extraItems = order.items.length - 1;
+                const showDamageContact = shouldShowDamageContactNotice(order);
+                const returnDeadline = formatReturnDeadline(order);
+                const statusLine = getOrderListStatusLine(order, displayStatus);
+                const deliveryType = resolveDeliveryType(order.shippingAddress);
+                const shipmentBooked = isOrderShipmentBooked(order);
+                const payment = order.payments?.[0];
+                const isRefunded = displayStatus === 'REFUNDED';
+                const paymentStatus = isRefunded
+                  ? 'REFUNDED'
+                  : String(payment?.status || 'N/A').toUpperCase();
+                const paymentStatusClass =
+                  paymentStatus === 'REFUNDED' || paymentStatus === 'SUCCESS'
+                    ? 'text-emerald-600'
+                    : paymentStatus === 'PENDING'
+                      ? 'text-orange-600'
+                      : paymentStatus === 'FAILED'
+                        ? 'text-red-600'
+                        : 'text-charcoal';
+
+                return (
+                  <article
+                    key={order.id}
+                    id={`order-${order.id}`}
+                    className="overflow-hidden rounded-lg border border-beige bg-white shadow-sm"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => toggleOrder(order.id)}
+                      className="flex w-full gap-4 p-4 text-left transition-colors hover:bg-beige/20 sm:p-5"
+                      aria-expanded={isExpanded}
+                    >
+                      {!isExpanded ? (
+                        <div className="relative h-[88px] w-[68px] shrink-0">
+                          {order.items.slice(0, 3).map((item, index) => (
+                            <div
+                              key={item.id || `${order.id}-preview-${index}`}
+                              className={cn(
+                                'absolute overflow-hidden rounded-md border border-white bg-beige shadow-sm',
+                                order.items.length === 1 ? 'inset-0' : 'h-[72px] w-[56px]',
+                              )}
+                              style={
+                                order.items.length > 1
+                                  ? {
+                                      top: index * 6,
+                                      left: index * 6,
+                                      zIndex: 3 - index,
+                                    }
+                                  : undefined
+                              }
+                            >
+                              {item.imageUrl ? (
+                                <Image
+                                  src={item.imageUrl}
+                                  alt={item.productName}
+                                  fill
+                                  sizes="68px"
+                                  className="object-cover"
+                                />
+                              ) : (
+                                <div className="flex h-full w-full items-center justify-center text-[10px] text-brown-light">
+                                  No img
+                                </div>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      ) : null}
+
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            {!isExpanded ? (
+                              <p className="line-clamp-2 text-sm font-medium text-charcoal sm:text-base">
+                                {order.items.length > 1
+                                  ? `${order.items.length} products`
+                                  : firstItem?.productName || 'Order items'}
+                                {order.items.length > 1 && firstItem?.productName ? (
+                                  <span className="font-normal text-brown-light">
+                                    {' '}
+                                    · {firstItem.productName}
+                                    {extraItems > 0 ? ` +${extraItems}` : ''}
+                                  </span>
+                                ) : null}
+                              </p>
+                            ) : (
+                              <p className="text-sm font-medium text-charcoal sm:text-base">
+                                {order.items.length > 1
+                                  ? `Order details · ${order.items.length} products`
+                                  : 'Order details'}
+                              </p>
+                            )}
+                            <p className="mt-1 text-xs text-brown-light">
+                              Order ID : {formatShortOrderNumber(order.orderNumber)}
+                            </p>
+                            <p className="mt-0.5 text-xs text-brown-light">
+                              {formatDateTime(order.createdAt)}
+                            </p>
+                            {isExpanded ? (
+                              <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                                <DeliveryTypeBadge address={order.shippingAddress} size="md" />
+                              </div>
+                            ) : null}
+                          </div>
+                          <span
+                            className={cn(
+                              'shrink-0 rounded px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide sm:text-xs',
+                              getOrderStatusColor(displayStatus),
+                            )}
+                          >
+                            {getOrderStatusLabel(displayStatus)}
+                          </span>
+                        </div>
+
+                        {!isExpanded ? (
+                          <div className="mt-2 flex flex-wrap items-center gap-2">
+                            <DeliveryTypeBadge address={order.shippingAddress} />
+                            <p className="text-sm text-charcoal">{statusLine}</p>
+                          </div>
+                        ) : null}
+
+                        <div className="mt-2 flex items-center justify-between gap-2">
+                          <span className="text-sm font-semibold text-charcoal">
+                            {formatPrice(Number(order.grandTotal))}
+                          </span>
+                          <span className="flex items-center gap-0.5 text-xs font-medium text-maroon">
+                            {isExpanded ? 'Hide details' : 'View details'}
+                            {isExpanded ? (
+                              <ChevronDown className="h-4 w-4" />
+                            ) : (
+                              <ChevronRight className="h-4 w-4" />
+                            )}
+                          </span>
+                        </div>
+                      </div>
+                    </button>
+
+                    {order.shipping?.dropOtp &&
+                      resolveDeliveryType(order.shippingAddress) === 'QUICK' &&
+                      !['DELIVERED', 'RETURNED', 'REFUNDED'].includes(displayStatus) && (
+                        <div className="border-t border-maroon/15 bg-maroon/[0.04] px-4 py-3 sm:px-5">
+                          <div className="flex items-center justify-between gap-3">
+                            <div className="min-w-0">
+                              <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-maroon">
+                                Delivery OTP
+                              </p>
+                              <p className="mt-0.5 text-xs text-brown-light">
+                                Share with the rider on delivery
+                              </p>
+                            </div>
+                            <p className="shrink-0 font-mono text-xl font-semibold tracking-[0.28em] text-maroon sm:text-2xl">
+                              {order.shipping.dropOtp}
+                            </p>
+                          </div>
+                        </div>
+                      )}
+
+                    {showDamageContact && (
+                      <div className="border-t border-beige px-4 py-3 sm:px-5">
+                        <p className="text-sm text-charcoal">
+                          If you have any damages, please contact{' '}
+                          <a
+                            href={`tel:+91${DAMAGE_CONTACT_PHONE}`}
+                            className="font-semibold text-maroon underline"
+                          >
+                            {DAMAGE_CONTACT_DISPLAY}
+                          </a>
+                          .
+                        </p>
+                        {returnDeadline ? (
+                          <p className="mt-1 text-xs text-brown-light">
+                            Available till{' '}
+                            <span className="font-medium text-charcoal">{returnDeadline}</span>{' '}
+                            (3 days from delivery)
+                          </p>
+                        ) : (
+                          <p className="mt-1 text-xs text-brown-light">
+                            Within 3 days of delivery
+                          </p>
+                        )}
+                        <a
+                          href={`tel:+91${DAMAGE_CONTACT_PHONE}`}
+                          className="mt-2 inline-flex items-center gap-1.5 text-xs font-medium text-maroon hover:underline"
+                        >
+                          <Phone className="h-3 w-3" />
+                          Call us
+                        </a>
+                      </div>
+                    )}
+
+                    {isExpanded && (
+                      <div className="border-t border-beige bg-beige/10 px-4 pb-5 pt-4 sm:px-5 sm:pb-6">
+                        <p className="mb-3 text-xs font-semibold uppercase tracking-[0.14em] text-brown-light">
+                          {order.items.length > 1
+                            ? `Products (${order.items.length})`
+                            : 'Product'}
+                        </p>
+                        <div className="space-y-3">
+                          {order.items.map((item, index) => (
+                            <div
+                              key={item.id || `${order.id}-item-${index}`}
+                              className="flex gap-3 rounded-md bg-white p-3"
+                            >
+                              {item.imageUrl && (
+                                <div className="relative h-16 w-12 shrink-0 overflow-hidden rounded bg-beige">
+                                  <Image
+                                    src={item.imageUrl}
+                                    alt={item.productName}
+                                    fill
+                                    sizes="3rem"
+                                    className="object-cover"
+                                  />
+                                </div>
+                              )}
+                              <div>
+                                <p className="text-sm font-medium">{item.productName}</p>
+                                <p className="text-xs text-brown-light">
+                                  {item.colorName} · Qty {item.quantity}
+                                </p>
+                                <p className="text-sm">{formatPrice(Number(item.totalPrice))}</p>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+
+                        {!shouldHideOrderTracking(order) && (
+                          <div className="mt-5">
+                            {['DELIVERED', 'RETURNED', 'REFUNDED'].includes(displayStatus) ? (
+                              <p className="mb-2 text-xs text-brown-light">{statusLine}</p>
+                            ) : deliveryType === 'INTERNATIONAL' && shipmentBooked ? (
+                              <p className="mb-2 text-xs text-brown-light">
+                                {formatCarrierDeliveryStatusLine(order, 'INTERNATIONAL')}
+                              </p>
+                            ) : deliveryType === 'INDIA' && shipmentBooked ? (
+                              <p className="mb-2 text-xs text-brown-light">
+                                {formatCarrierDeliveryStatusLine(order, 'INDIA')}
+                              </p>
+                            ) : null}
+                            <OrderTrackingTimeline order={order} />
+                          </div>
+                        )}
+
+                        <div className="mt-5 rounded-lg border border-beige bg-white p-4">
+                          <h3 className="text-sm font-medium text-charcoal">Delivery address</h3>
+                          <p className="mt-2 text-sm text-brown-light">
+                            {order.shippingAddress.addressLine1}
+                            {order.shippingAddress.addressLine2
+                              ? `, ${order.shippingAddress.addressLine2}`
+                              : ''}
+                            , {order.shippingAddress.city}, {order.shippingAddress.state}{' '}
+                            {order.shippingAddress.postalCode}
+                          </p>
+                        </div>
+
+                        <div className="mt-4 rounded-lg border border-beige bg-white p-4">
+                          <h3 className="text-sm font-medium text-charcoal">Payment</h3>
+                          <div className="mt-3 space-y-1.5 text-sm">
+                            <div className="flex items-center justify-between text-brown-light">
+                              <span>Subtotal</span>
+                              <span>{formatPrice(Number(order.subtotal))}</span>
+                            </div>
+                            <div className="flex items-center justify-between text-brown-light">
+                              <span>Shipping</span>
+                              <span>{formatPrice(Number(order.shippingCharge))}</span>
+                            </div>
+                            {Number(order.discountAmount) > 0 && (
+                              <div className="flex items-center justify-between text-gold">
+                                <span>
+                                  {formatCouponDiscountLabel({
+                                    couponCode: order.couponCode,
+                                    isRefundCoupon: order.coupon?.isRefundCoupon,
+                                  })}
+                                </span>
+                                <span>-{formatPrice(Number(order.discountAmount))}</span>
+                              </div>
+                            )}
+                            <div className="flex items-center justify-between text-brown-light">
+                              <span>Status</span>
+                              <span className={`font-medium ${paymentStatusClass}`}>
+                                {paymentStatus === 'REFUNDED'
+                                  ? 'Refunded'
+                                  : paymentStatus === 'SUCCESS'
+                                    ? 'Paid'
+                                    : payment?.status || 'N/A'}
+                              </span>
+                            </div>
+                            <div className="flex items-center justify-between text-brown-light">
+                              <span>Method</span>
+                              <span>
+                                {formatPaymentMethodLabel(payment, {
+                                  couponCode: order.couponCode,
+                                  grandTotal: order.grandTotal,
+                                })}
+                              </span>
+                            </div>
+                            <div className="flex items-center justify-between border-t border-beige pt-2 font-medium text-charcoal">
+                              <span>Total paid</span>
+                              <span>{formatPrice(Number(order.grandTotal))}</span>
+                            </div>
+                          </div>
+                        </div>
+
+                        {order.refundCouponCode ||
+                        order.returnRequests?.some((request) => request.refundCouponCode) ? (
+                          <StoreCreditCouponCard order={order} />
+                        ) : null}
+
+                        {order.shipping?.trackingUrl && (
+                          <a
+                            href={order.shipping.trackingUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="mt-4 inline-flex items-center gap-1 text-sm font-medium text-maroon hover:underline"
+                          >
+                            Track shipment
+                            <ChevronRight className="h-4 w-4" />
+                          </a>
+                        )}
+                      </div>
+                    )}
+                  </article>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </div>
+      <Footer />
+    </>
+  );
+}

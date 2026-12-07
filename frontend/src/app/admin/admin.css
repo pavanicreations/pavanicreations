@@ -1,0 +1,62 @@
+/* Admin panel theme — Pavani Creations Branded Console */
+.admin-root {
+  --admin-navy: #7a0012; /* Maroon */
+  --admin-navy-hover: #5c000e; /* Dark Maroon */
+  --admin-sidebar: #ffffff; /* White */
+  --admin-border: #f5ede6; /* Beige border */
+  --admin-muted: #666666; /* Muted Charcoal */
+  --admin-bg: #f5ede6; /* Beige background (slightly darker than cream) */
+  --admin-success: #7a0012;
+  --admin-success-bg: #fffaf7;
+  --admin-inactive-bg: #f5ede6;
+  --admin-inactive-text: #666666;
+}
+
+.admin-root {
+  background-color: var(--admin-bg);
+  min-height: 100vh;
+  font-family: var(--font-poppins), system-ui, sans-serif;
+}
+
+/* Storefront uses Playfair on headings; admin uses Poppins throughout */
+.admin-root h1,
+.admin-root h2,
+.admin-root h3,
+.admin-root h4,
+.admin-root h5,
+.admin-root h6 {
+  font-family: var(--font-poppins), system-ui, sans-serif;
+  letter-spacing: normal;
+}
+
+/* Override utility classes to use custom brand colors in admin shell */
+.admin-root .bg-\[\#0f172a\] {
+  background-color: var(--admin-navy) !important;
+}
+.admin-root .hover\:bg-\[\#1e293b\]:hover {
+  background-color: var(--admin-navy-hover) !important;
+}
+.admin-root .text-\[\#0f172a\] {
+  color: var(--admin-navy) !important;
+}
+.admin-root .border-\[\#0f172a\] {
+  border-color: var(--admin-navy) !important;
+}
+.admin-root .accent-\[\#0f172a\] {
+  accent-color: var(--admin-navy) !important;
+}
+
+/* Override blue-white/slate backgrounds with cream */
+.admin-root .bg-\[\#f8fafc\] {
+  background-color: var(--admin-bg) !important;
+}
+.admin-root .hover\:bg-\[\#f8fafc\]:hover {
+  background-color: var(--admin-bg) !important;
+}
+.admin-root .bg-\[\#f1f5f9\] {
+  background-color: var(--admin-bg) !important;
+}
+.admin-root .border-\[\#e2e8f0\] {
+  border-color: var(--admin-border) !important;
+}
+

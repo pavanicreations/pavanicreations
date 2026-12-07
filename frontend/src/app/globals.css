@@ -1,0 +1,158 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-cream: #fcf9f6;
+  --color-ivory: #fffaf7;
+  --color-beige: #f5ede6;
+  --color-maroon: #7a0012;
+  --color-maroon-dark: #5c000e;
+  --color-maroon-light: #9a1a2e;
+  --color-gold: #c5a059;
+  --color-gold-dark: #a8843f;
+  --color-gold-light: #d4b87a;
+  --color-charcoal: #333333;
+  --color-charcoal-dark: #1a1a1a;
+  --color-muted: #666666;
+  --color-background: var(--color-cream);
+  --color-foreground: var(--color-charcoal);
+  --font-serif: var(--font-playfair);
+  --font-sans: var(--font-poppins);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  /* Keep site type size stable — don't follow device/browser font scaling */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  overflow-x: hidden;
+  max-width: 100%;
+}
+
+body {
+  background-color: var(--color-cream);
+  color: var(--color-charcoal);
+  /* Brand fonts only — avoid system-ui (looks different per device) */
+  font-family: var(--font-poppins), Arial, Helvetica, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
+  max-width: 100%;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-playfair), Georgia, serif;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+}
+
+.font-telugu {
+  font-family: var(--font-telugu), "Noto Sans Telugu", "Gautami", "NTR", sans-serif;
+}
+
+/* Forms/buttons often fall back to the device UI font unless forced */
+button,
+input,
+textarea,
+select,
+optgroup {
+  font-family: inherit;
+  font-size: inherit;
+}
+
+::selection {
+  background-color: var(--color-maroon);
+  color: #fff;
+}
+
+/* Mandala / rangoli decorative pattern */
+.pattern-mandala {
+  background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%237a0012' fill-opacity='0.04'%3E%3Cpath d='M30 0l4 8 8 2-6 6 2 8-8-4-8 4 2-8-6-6 8-2z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+}
+
+.luxury-card {
+  background: #fff;
+  border: 1px solid rgba(122, 0, 18, 0.08);
+  border-radius: 0.25rem;
+  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.luxury-card:hover {
+  border-color: rgba(122, 0, 18, 0.2);
+  box-shadow: 0 0.5rem 1.5rem rgba(122, 0, 18, 0.08);
+}
+
+@media (hover: hover) {
+  .luxury-card:hover {
+    transform: translateY(-0.2rem);
+  }
+}
+
+.section-divider {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.section-divider::before,
+.section-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--color-gold), transparent);
+}
+
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(1.5rem); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.animate-fade-in-up {
+  animation: fadeInUp 0.6s ease-out forwards;
+}
+
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+@keyframes navigation-progress {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(400%); }
+}
+
+.skeleton {
+  background: linear-gradient(90deg, var(--color-beige) 25%, var(--color-cream) 50%, var(--color-beige) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite;
+}
+
+/* Announcement bar auto-scroll marquee */
+.announcement-marquee-container {
+  overflow: hidden;
+  width: 100%;
+}
+
+.announcement-marquee-content {
+  display: flex;
+  width: max-content;
+  animation: marquee-scroll 25s linear infinite;
+}
+
+@keyframes marquee-scroll {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@media (hover: hover) {
+  .announcement-marquee-container:hover .announcement-marquee-content {
+    animation-play-state: paused;
+  }
+}

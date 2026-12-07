@@ -1,0 +1,102 @@
+#!/usr/bin/env bash
+# Enable HTTPS for api.pavanicreations.com on Ubuntu/nginx 1.24
+# Run on VPS as root: bash deploy/enable-https.sh
+set -euo pipefail
+
+DOMAIN="api.pavanicreations.com"
+APP_DIR="/var/www/pavani-api"
+EMAIL="pavanicreations03@gmail.com"
+
+echo "==> Open firewall port 443..."
+ufw allow 443/tcp || true
+
+echo "==> Ensure cert exists..."
+if [[ ! -f "/etc/letsencrypt/live/${DOMAIN}/fullchain.pem" ]]; then
+  mkdir -p /var/www/certbot
+  certbot certonly --webroot -w /var/www/certbot \
+    -d "${DOMAIN}" \
+    --email "${EMAIL}" \
+    --agree-tos --non-interactive
+fi
+
+echo "==> Write nginx SSL config (inline TLS — no certbot helper files needed)..."
+cat > /etc/nginx/sites-available/pavani-api <<NGINX
+upstream pavani_api {
+    server 127.0.0.1:5001;
+    keepalive 32;
+}
+
+server {
+    listen 80;
+    listen [::]:80;
+    server_name ${DOMAIN};
+
+    location /.well-known/acme-challenge/ {
+        root /var/www/certbot;
+    }
+
+    location / {
+        return 301 https://\$host\$request_uri;
+    }
+}
+
+server {
+    listen 443 ssl;
+    listen [::]:443 ssl;
+    server_name ${DOMAIN};
+
+    ssl_certificate /etc/letsencrypt/live/${DOMAIN}/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/${DOMAIN}/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_prefer_server_ciphers off;
+    ssl_session_cache shared:SSL:10m;
+    ssl_session_timeout 1d;
+
+    client_max_body_size 100m;
+
+    location /uploads/ {
+        proxy_pass http://pavani_api;
+        proxy_http_version 1.1;
+        proxy_set_header Host \$host;
+        proxy_set_header X-Real-IP \$remote_addr;
+        proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto https;
+    }
+
+    location / {
+        proxy_pass http://pavani_api;
+        proxy_http_version 1.1;
+        proxy_set_header Host \$host;
+        proxy_set_header X-Real-IP \$remote_addr;
+        proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_set_header Upgrade \$http_upgrade;
+        proxy_set_header Connection \$connection_upgrade;
+        proxy_read_timeout 86400;
+    }
+}
+NGINX
+
+if [[ ! -f /etc/nginx/conf.d/upgrade-map.conf ]]; then
+  cat > /etc/nginx/conf.d/upgrade-map.conf <<'MAP'
+map $http_upgrade $connection_upgrade {
+    default upgrade;
+    ''      close;
+}
+MAP
+fi
+
+ln -sf /etc/nginx/sites-available/pavani-api /etc/nginx/sites-enabled/pavani-api
+rm -f /etc/nginx/sites-enabled/default
+
+echo "==> Test and reload nginx..."
+nginx -t
+systemctl reload nginx
+
+echo "==> Verify..."
+sleep 1
+ss -tlnp | grep -E ':443|:80' || true
+curl -sS "https://${DOMAIN}/api/v1/health" || echo "HTTPS test failed — paste output above"
+
+echo ""
+echo "Done. Open: https://${DOMAIN}/api/v1/health"
