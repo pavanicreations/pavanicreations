@@ -90,7 +90,7 @@ export function StoreManagersDialog({
         <DialogHeader>
           <DialogTitle>Managers · {store?.name}</DialogTitle>
           <DialogDescription>
-            Store managers sign in at the admin login and only see this store&apos;s orders and dispatches.
+            Staff sign in with the same login and only see this store&apos;s orders and dispatches.
           </DialogDescription>
         </DialogHeader>
 

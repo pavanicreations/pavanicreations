@@ -33,6 +33,7 @@ function isAdminAuthRequest(url: string) {
   return (
     url.includes('/auth/refresh') ||
     url.includes('/auth/login') ||
+    url.includes('/auth/change-password-from-login') ||
     url.includes('/auth/me') ||
     url.includes('/auth/logout')
   );

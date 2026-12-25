@@ -45,6 +45,13 @@ export const adminAuthService = {
     confirmPassword: string;
   }) =>
     apiPost<{ emailSent: boolean; email: string }>("/auth/change-password", data),
+  changePasswordFromLogin: (data: {
+    email: string;
+    currentPassword: string;
+    newPassword: string;
+    confirmPassword: string;
+  }) =>
+    apiPost<{ emailSent: boolean; email: string }>("/auth/change-password-from-login", data),
   logout: () => apiPost("/auth/logout"),
   me: () => apiGet<{ admin: Admin }>("/auth/me"),
 };

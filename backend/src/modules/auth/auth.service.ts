@@ -152,6 +152,20 @@ export class AuthService {
     };
   }
 
+  async changePasswordWithEmail(
+    email: string,
+    data: { currentPassword: string; newPassword: string },
+  ): Promise<{ emailSent: boolean; email: string }> {
+    const normalizedEmail = email.trim().toLowerCase();
+    const admin = await prisma.admin.findFirst({
+      where: { email: normalizedEmail, isActive: true, deletedAt: null },
+    });
+    if (!admin) {
+      throw new ApiError(401, 'Invalid credentials');
+    }
+    return this.changePassword(admin.id, data);
+  }
+
   async changePassword(
     adminId: string,
     data: { currentPassword: string; newPassword: string },

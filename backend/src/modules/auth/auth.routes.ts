@@ -1,6 +1,12 @@
 import { Router, Response } from 'express';
+import rateLimit from 'express-rate-limit';
 import { authService } from './auth.service';
-import { changePasswordSchema, loginSchema, refreshTokenSchema } from './auth.schema';
+import {
+  changePasswordSchema,
+  loginChangePasswordSchema,
+  loginSchema,
+  refreshTokenSchema,
+} from './auth.schema';
 import { validateBody } from '@/middleware/validate';
 import { asyncHandler } from '@/middleware/validate';
 import { authenticateAdmin, AuthenticatedRequest } from '@/middleware/auth';
@@ -9,14 +15,47 @@ import { Request } from 'express';
 
 const router = Router();
 
+const credentialLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  handler: (_req, res) => {
+    res.status(429).json({
+      success: false,
+      message: 'Too many attempts. Please wait a few minutes and try again.',
+    });
+  },
+});
+
 router.post(
   '/login',
+  credentialLimiter,
   validateBody(loginSchema),
   asyncHandler(async (req: Request, res: Response) => {
     const { email, password } = req.body;
     const result = await authService.login(email, password);
     authService.setAuthCookies(res, result.accessToken, result.refreshToken);
     sendSuccess(res, { admin: result.admin }, 'Login successful');
+  }),
+);
+
+router.post(
+  '/change-password-from-login',
+  credentialLimiter,
+  validateBody(loginChangePasswordSchema),
+  asyncHandler(async (req: Request, res: Response) => {
+    const result = await authService.changePasswordWithEmail(req.body.email, {
+      currentPassword: req.body.currentPassword,
+      newPassword: req.body.newPassword,
+    });
+    sendSuccess(
+      res,
+      result,
+      result.emailSent
+        ? `Password updated. Confirmation emailed to ${result.email}`
+        : 'Password updated. Could not send confirmation email — check SMTP settings.',
+    );
   }),
 );
 

@@ -23,6 +23,12 @@ export const changePasswordSchema = z
     path: ['newPassword'],
   });
 
+export const loginChangePasswordSchema = changePasswordSchema.and(
+  z.object({
+    email: z.string().email('Invalid email address'),
+  }),
+);
+
 export const refreshTokenSchema = z.object({
   refreshToken: z.string().optional(),
 });
