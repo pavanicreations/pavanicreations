@@ -3,12 +3,14 @@ import jwt from 'jsonwebtoken';
 import { env } from '@/config/env';
 import { ApiError } from '@/shared/api-response';
 import { customerAuthService } from '@/modules/customer-auth/customer-auth.service';
+import { isStoreManagerRole } from '@/shared/admin-roles';
 
 export interface JwtPayload {
   sub: string;
   email: string;
   role: string;
   name?: string;
+  storeId?: string | null;
 }
 
 export interface AuthenticatedRequest extends Request {
@@ -17,7 +19,42 @@ export interface AuthenticatedRequest extends Request {
     email: string;
     name: string;
     role: string;
+    /** Set only for store managers — every query must be limited to this store. */
+    storeId: string | null;
   };
+}
+
+const API_PREFIX = `/api/${env.API_VERSION}`;
+
+/** Admin API routes a store manager may call (method + path under the API prefix). */
+const STORE_MANAGER_ALLOWED_ROUTES: Array<{ methods: string[]; pattern: RegExp }> = [
+  { methods: ['GET', 'POST'], pattern: /^\/auth\// },
+  { methods: ['GET'], pattern: /^\/stores\/mine$/ },
+  { methods: ['GET', 'PATCH'], pattern: /^\/stores\/stock$/ },
+  { methods: ['GET'], pattern: /^\/orders$/ },
+  { methods: ['POST'], pattern: /^\/orders\/(bulk-status|bulk-fetch)$/ },
+  { methods: ['GET', 'PATCH'], pattern: /^\/orders\/[0-9a-f-]{36}$/i },
+  { methods: ['PATCH'], pattern: /^\/orders\/[0-9a-f-]{36}\/status$/i },
+  { methods: ['GET'], pattern: /^\/dashboard\/dispatches$/ },
+  { methods: ['GET', 'POST'], pattern: /^\/dashboard\/shipping\// },
+];
+
+function apiPath(req: Request): string {
+  const path = (req.originalUrl || req.url).split('?')[0] ?? '';
+  const trimmed = path.startsWith(API_PREFIX) ? path.slice(API_PREFIX.length) : path;
+  return trimmed.replace(/\/+$/, '') || '/';
+}
+
+function isStoreManagerRouteAllowed(req: Request): boolean {
+  const path = apiPath(req);
+  return STORE_MANAGER_ALLOWED_ROUTES.some(
+    (route) => route.methods.includes(req.method) && route.pattern.test(path),
+  );
+}
+
+/** Store the manager is limited to, or null for full-access admins. */
+export function adminStoreScope(req: AuthenticatedRequest): string | null {
+  return req.admin && isStoreManagerRole(req.admin.role) ? req.admin.storeId : null;
 }
 
 export interface CustomerAuthenticatedRequest extends Request {
@@ -71,11 +108,37 @@ export function authenticateAdmin(
       email: decoded.email,
       role: decoded.role,
       name: decoded.name || '',
+      storeId: decoded.storeId ?? null,
     };
-    next();
   } catch {
     next(new ApiError(401, 'Invalid or expired token'));
+    return;
   }
+
+  if (isStoreManagerRole(req.admin.role)) {
+    if (!req.admin.storeId) {
+      next(new ApiError(403, 'This store account is not linked to a store'));
+      return;
+    }
+    if (!isStoreManagerRouteAllowed(req)) {
+      next(new ApiError(403, 'Store accounts can only manage their own orders and shipping'));
+      return;
+    }
+  }
+  next();
+}
+
+/** Blocks store managers from super-admin-only routes (e.g. store management). */
+export function requireFullAdmin(
+  req: AuthenticatedRequest,
+  _res: Response,
+  next: NextFunction,
+): void {
+  if (!req.admin || isStoreManagerRole(req.admin.role)) {
+    next(new ApiError(403, 'Only the main admin can do this'));
+    return;
+  }
+  next();
 }
 
 /** Trust JWT from authenticateAdmin — avoids a DB round-trip on every admin request. */

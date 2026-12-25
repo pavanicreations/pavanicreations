@@ -7,6 +7,7 @@ import { ApiError } from '@/shared/api-response';
 import { JwtPayload } from '@/middleware/auth';
 import { emailService } from '@/integrations/email.service';
 import { logger } from '@/utils/logger';
+import { STORE_MANAGER_ROLE } from '@/shared/admin-roles';
 
 const COOKIE_OPTIONS = {
   httpOnly: true,
@@ -95,12 +96,13 @@ function buildPasswordUpdatedEmail(input: {
 
 export class AuthService {
   async login(email: string, password: string): Promise<{
-    admin: { id: string; email: string; name: string; role: string };
+    admin: { id: string; email: string; name: string; role: string; storeId: string | null };
     accessToken: string;
     refreshToken: string;
   }> {
+    const normalizedEmail = email.trim().toLowerCase();
     const admin = await prisma.admin.findFirst({
-      where: { email, isActive: true, deletedAt: null },
+      where: { email: normalizedEmail, isActive: true, deletedAt: null },
     });
 
     if (!admin) {
@@ -117,11 +119,16 @@ export class AuthService {
       data: { lastLoginAt: new Date() },
     });
 
+    if (admin.role === STORE_MANAGER_ROLE && !admin.storeId) {
+      throw new ApiError(403, 'This store account is not linked to a store');
+    }
+
     const payload: JwtPayload = {
       sub: admin.id,
       email: admin.email,
       role: admin.role,
       name: admin.name,
+      storeId: admin.storeId,
     };
 
     const accessToken = jwt.sign(payload, env.JWT_ACCESS_SECRET, {
@@ -138,6 +145,7 @@ export class AuthService {
         email: admin.email,
         name: admin.name,
         role: admin.role,
+        storeId: admin.storeId,
       },
       accessToken,
       refreshToken,
@@ -206,6 +214,7 @@ export class AuthService {
         email: admin.email,
         role: admin.role,
         name: admin.name,
+        storeId: admin.storeId,
       };
 
       const newAccessToken = jwt.sign(payload, env.JWT_ACCESS_SECRET, {

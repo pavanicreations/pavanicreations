@@ -32,7 +32,9 @@ import {
   useAdminSearchParam,
   useAdminEnumParam,
   useAdminDateRangeParam,
+  useAdminStringParam,
 } from '@/lib/use-admin-list-filters';
+import { useAdminMe, useVisibleStores } from '@/lib/use-admin-me';
 import { useClampPaginationPage, isPaginationMismatch } from '@/lib/use-clamp-pagination-page';
 import { getApiErrorMessage } from '@/lib/api-error';
 import { DEFAULT_PAGE_SIZE } from '@/lib/pagination';
@@ -54,6 +56,11 @@ export default function AdminOrdersPage() {
     'ALL',
   );
   const { dateRange, onDateRangeChange, dateParams } = useAdminDateRangeParam();
+  const [storeFilter, setStoreFilter] = useAdminStringParam('store');
+  const { isStoreManager } = useAdminMe();
+  const { data: stores = [] } = useVisibleStores();
+  const showStoreFilter = !isStoreManager && stores.length > 1;
+  const showStoreColumn = showStoreFilter || isStoreManager;
   const [selectedOrders, setSelectedOrders] = useState<Set<string>>(new Set());
   const [shipmentDialogOpen, setShipmentDialogOpen] = useState(false);
   const { page, setPage, pageSize, setPageSize, resetPage } = useAdminPagination();
@@ -62,6 +69,7 @@ export default function AdminOrdersPage() {
     resetPage,
     activeTab,
     deliveryType,
+    storeFilter,
     debouncedSearch,
     dateParams.startDate,
     dateParams.endDate,
@@ -81,12 +89,13 @@ export default function AdminOrdersPage() {
   );
 
   const { data: ordersResult, isPending, isFetching, isPlaceholderData, isError, error, refetch } = useQuery({
-    queryKey: ['admin-orders', activeTab, deliveryType, debouncedSearch, page, pageSize, dateParams],
+    queryKey: ['admin-orders', activeTab, deliveryType, storeFilter, debouncedSearch, page, pageSize, dateParams],
     queryFn: ({ signal }) =>
       adminOrderService.list(
         {
           ...(activeTab !== 'ALL' && { status: activeTab }),
           ...(deliveryType !== 'ALL' && { deliveryType }),
+          ...(storeFilter && { storeId: storeFilter }),
           ...(debouncedSearch && { search: debouncedSearch }),
           ...dateParams,
           page: String(page),
@@ -96,8 +105,9 @@ export default function AdminOrdersPage() {
       ),
     placeholderData: keepPreviousData,
     staleTime: 60_000,
-    // Socket.IO (AdminRealtimeSync) drives live updates — avoid 5s HTTP hammering.
-    refetchInterval: 120_000,
+    // Socket.IO (AdminRealtimeSync) drives live updates for admins; store managers are not in
+    // that room, so they poll to see newly opened orders.
+    refetchInterval: isStoreManager ? 15_000 : 120_000,
   });
 
   const orders = ordersResult?.data ?? [];
@@ -129,6 +139,7 @@ export default function AdminOrdersPage() {
     const params = new URLSearchParams({
       ...(activeTab !== 'ALL' ? { status: activeTab } : {}),
       ...(deliveryType !== 'ALL' ? { deliveryType } : {}),
+      ...(storeFilter ? { store: storeFilter } : {}),
       ...(debouncedSearch ? { q: debouncedSearch } : {}),
       ...(dateParams.startDate ? { startDate: dateParams.startDate } : {}),
       ...(dateParams.endDate ? { endDate: dateParams.endDate } : {}),
@@ -140,6 +151,7 @@ export default function AdminOrdersPage() {
   }, [
     activeTab,
     deliveryType,
+    storeFilter,
     debouncedSearch,
     dateParams.startDate,
     dateParams.endDate,
@@ -396,6 +408,30 @@ export default function AdminOrdersPage() {
                 <option value="QUICK">Instant</option>
                 <option value="INTERNATIONAL">International</option>
               </select>
+              {showStoreFilter && (
+                <>
+                  <label className="sr-only" htmlFor="orders-store">
+                    Store
+                  </label>
+                  <select
+                    id="orders-store"
+                    value={storeFilter}
+                    onChange={(e) => {
+                      setSelectedOrders(new Set());
+                      setStoreFilter(e.target.value);
+                    }}
+                    className="h-10 rounded-lg border border-[#e2e8f0] bg-white px-3 text-sm font-medium text-[#0f172a] focus:border-[#0f172a] focus:outline-none focus:ring-1 focus:ring-[#0f172a]"
+                  >
+                    <option value="">All stores</option>
+                    <option value="unassigned">Not taken yet</option>
+                    {stores.map((store) => (
+                      <option key={store.id} value={store.id}>
+                        {store.name}
+                      </option>
+                    ))}
+                  </select>
+                </>
+              )}
             </DataTableToolbar>
             <div className="flex flex-wrap items-center gap-2">
               {selectedCount > 0 && (
@@ -486,6 +522,7 @@ export default function AdminOrdersPage() {
               <AdminTh>Customer</AdminTh>
               <AdminTh>Phone</AdminTh>
               <AdminTh>Delivery</AdminTh>
+              {showStoreColumn && <AdminTh>Store</AdminTh>}
               <AdminTh>Status</AdminTh>
               <AdminTh>Total</AdminTh>
               <AdminTh>Received</AdminTh>
@@ -496,7 +533,7 @@ export default function AdminOrdersPage() {
                 <AdminTableSkeleton rows={8} cols={9} />
               ) : loadError ? (
                 <tr>
-                  <td colSpan={9} className="px-5 py-12 text-center">
+                  <td colSpan={showStoreColumn ? 10 : 9} className="px-5 py-12 text-center">
                     <p className="text-[#94a3b8]">
                       {getApiErrorMessage(error, 'Could not load orders.')}
                     </p>
@@ -511,7 +548,7 @@ export default function AdminOrdersPage() {
                 </tr>
               ) : showEmpty ? (
                 <tr>
-                  <td colSpan={9} className="px-5 py-16">
+                  <td colSpan={showStoreColumn ? 10 : 9} className="px-5 py-16">
                     <div className="flex flex-col items-center justify-center text-center">
                       <Package className="h-10 w-10 text-[#cbd5e1]" strokeWidth={1.5} />
                       <p className="mt-3 text-sm font-medium text-[#64748b]">
@@ -567,6 +604,17 @@ export default function AdminOrdersPage() {
                       <span className="font-medium text-[#0f172a]">{formatCustomerName(order.customerName)}</span>
                     </AdminTd>
                     <AdminTd>{order.customerPhone}</AdminTd>
+                    {showStoreColumn && (
+                      <AdminTd className="text-xs text-[#475569]">
+                        {order.store ? (
+                          order.store.name
+                        ) : (
+                          <StatusBadge variant="pending">
+                            {isStoreManager ? 'Open · confirm to take' : 'Not taken yet'}
+                          </StatusBadge>
+                        )}
+                      </AdminTd>
+                    )}
                     <AdminTd>
                       <StatusBadge
                         variant={

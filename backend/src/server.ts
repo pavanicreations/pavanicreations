@@ -10,6 +10,7 @@ import { initSocketServer } from '@/realtime/socket-server';
 import { shippingService } from '@/modules/dashboard/dashboard.service';
 import { emailMarketingService } from '@/modules/email-marketing/email-marketing.service';
 import { localStorageService } from '@/integrations/local-storage.service';
+import { storeService } from '@/modules/stores/store.service';
 
 const app = createApp();
 const httpServer = createServer(app);
@@ -73,6 +74,11 @@ const server = httpServer.listen(env.PORT, () => {
         error: err instanceof Error ? err.message : String(err),
       }),
     );
+  void storeService.ensureDefaultStore().catch((err) =>
+    logger.error('Default store setup failed', {
+      error: err instanceof Error ? err.message : String(err),
+    }),
+  );
   void warmStorefrontCache();
   void emailMarketingService.resumePendingCampaigns();
   // Auto-sync Shiprocket cancel + forward tracking → live admin/customer status

@@ -13,7 +13,10 @@ import {
   useAdminSearchParam,
   useAdminEnumParam,
   useAdminDateRangeParam,
+  useAdminStringParam,
 } from '@/lib/use-admin-list-filters';
+import { useAdminMe, useVisibleStores } from '@/lib/use-admin-me';
+import { StoreStockPanel } from '@/components/admin/store-stock-panel';
 import {
   DataTableToolbar,
   FilterTabs,
@@ -32,6 +35,49 @@ import { refreshStorefrontAfterProductChange } from '@/lib/refresh-storefront';
 const STOCK_VALUES = ['all', 'low', 'out'] as const;
 
 export default function AdminStockPage() {
+  const { isStoreManager } = useAdminMe();
+  const { data: stores = [] } = useVisibleStores();
+  const [storeView, setStoreView] = useAdminStringParam('storeView');
+
+  if (isStoreManager) {
+    return <StoreStockPanel storeId={null} storeName={stores[0]?.name} />;
+  }
+
+  const selected = stores.find((store) => store.id === storeView);
+
+  return (
+    <div className="space-y-6">
+      {stores.length > 1 && (
+        <div className="flex flex-wrap items-center gap-3">
+          <label htmlFor="stock-store" className="text-sm font-medium text-[#475569]">
+            Stock view
+          </label>
+          <select
+            id="stock-store"
+            value={selected?.id ?? ''}
+            onChange={(e) => setStoreView(e.target.value)}
+            className="h-10 rounded-lg border border-[#e2e8f0] bg-white px-3 text-sm font-medium text-[#0f172a] focus:border-[#0f172a] focus:outline-none"
+          >
+            <option value="">All stores (website total)</option>
+            {stores.map((store) => (
+              <option key={store.id} value={store.id}>
+                {store.name}
+                {store.isDefault ? ' (default)' : ''}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
+      {selected ? (
+        <StoreStockPanel storeId={selected.id} storeName={selected.name} />
+      ) : (
+        <WebsiteStockPanel />
+      )}
+    </div>
+  );
+}
+
+function WebsiteStockPanel() {
   const { search, debouncedSearch, onSearchChange, setSearch } = useAdminSearchParam();
   const [stock, setStock] = useAdminEnumParam('stock', STOCK_VALUES, 'all');
   const { dateRange, onDateRangeChange, dateParams, hasDateRange, clearDateRange } = useAdminDateRangeParam();

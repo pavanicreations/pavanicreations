@@ -27,6 +27,7 @@ import emailMarketingRoutes from '@/modules/email-marketing/email-marketing.rout
 import storefrontRoutes from '@/modules/storefront/storefront.routes';
 import returnRequestRoutes from '@/modules/return-requests/return-request.routes';
 import refundRoutes from '@/modules/refunds/refund.routes';
+import storeRoutes from '@/modules/stores/store.routes';
 
 export function createApp(): Application {
   const app = express();
@@ -134,6 +135,7 @@ export function createApp(): Application {
   app.use(`${apiPrefix}/storefront`, storefrontRoutes);
   app.use(`${apiPrefix}/return-requests`, returnRequestRoutes);
   app.use(`${apiPrefix}/refunds`, refundRoutes);
+  app.use(`${apiPrefix}/stores`, storeRoutes);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

@@ -20,7 +20,7 @@ const productListInclude = {
   colors: {
     where: storefrontColorWhere,
     orderBy: { sortOrder: 'asc' as const },
-    take: 1,
+    take: 6,
     include: {
       images: {
         where: { deletedAt: null },
@@ -60,7 +60,7 @@ const relatedListInclude = {
   colors: {
     where: storefrontColorWhere,
     orderBy: { sortOrder: 'asc' as const },
-    take: 1,
+    take: 6,
     include: {
       images: {
         where: { deletedAt: null },
@@ -1451,7 +1451,29 @@ export class ProductService {
       defaultImage,
       totalStock,
       isOutOfStock,
-      colors: [] as [],
+      colors: (product.colors ?? []).map(
+        (color: {
+          id: string;
+          name: string;
+          hexCode: string | null;
+          sortOrder: number;
+          isActive?: boolean;
+          images?: Array<{ url: string }>;
+          inventory?: Array<{ quantity: number; reserved: number }>;
+        }) => {
+          const inv = color.inventory?.[0];
+          const available = inv ? inv.quantity - inv.reserved : 0;
+          return {
+            id: color.id,
+            name: color.name,
+            hexCode: color.hexCode,
+            sortOrder: color.sortOrder,
+            isActive: color.isActive ?? true,
+            images: color.images ?? [],
+            availableStock: available,
+          };
+        },
+      ),
       tags: [] as string[],
     };
   }

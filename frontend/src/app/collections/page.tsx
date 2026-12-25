@@ -8,7 +8,7 @@ import type { Product, Category } from '@/types';
 
 export const metadata: Metadata = {
   title: 'Collections',
-  description: 'Browse our complete collection of premium handcrafted sarees.',
+  description: 'Browse our complete collection of handwoven sarees, silk, and festive edits.',
 };
 
 export const revalidate = 60;
@@ -22,12 +22,15 @@ export default async function CollectionsPage() {
   return (
     <>
       <ProductRoutesPrefetch slugs={products.slice(0, 24).map((p) => p.slug)} />
-      <div className="bg-beige py-6 pattern-mandala sm:py-12">
-        <div className="mx-auto max-w-[90rem] px-4 text-center sm:px-6 lg:px-10">
-          <p className="text-xs font-semibold tracking-[0.3em] text-gold-dark">COLLECTION</p>
-          <h1 className="mt-2 font-serif text-3xl tracking-[0.1em] text-gold-dark sm:text-4xl">
-            ALL COLLECTIONS
-          </h1>
+      <div className="border-b border-gold/15 bg-ivory py-12 sm:py-16">
+        <div className="mx-auto max-w-[90rem] px-4 sm:px-6 lg:px-10">
+          <p className="text-[0.7rem] font-medium uppercase tracking-[0.24em] text-gold-dark">
+            Collections
+          </p>
+          <h1 className="mt-2 font-serif text-4xl text-charcoal sm:text-5xl">All Collections</h1>
+          <p className="mt-3 max-w-lg text-sm text-muted sm:text-base">
+            Every weave currently dressed for sale — filter by collection below.
+          </p>
         </div>
       </div>
 

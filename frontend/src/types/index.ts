@@ -268,6 +268,8 @@ export interface Order {
   id: string;
   orderNumber: string;
   status: string;
+  storeId?: string | null;
+  store?: OrderStoreRef | null;
   customerName: string;
   customerEmail: string;
   customerPhone: string;
@@ -471,6 +473,93 @@ export interface Admin {
   email: string;
   name: string;
   role: string;
+  /** Set for store managers; null for full admins. */
+  storeId?: string | null;
+}
+
+export interface StoreBranch {
+  id: string;
+  name: string;
+  code: string;
+  shiprocketPickupLocation: string;
+  shiprocketPickupId: number | null;
+  shiprocketSyncedAt: string | null;
+  shiprocketSyncError: string | null;
+  addressLine1: string;
+  addressLine2: string | null;
+  city: string;
+  state: string;
+  pincode: string;
+  country: string;
+  phone: string | null;
+  email: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  isDefault: boolean;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+  managerCount?: number;
+  openOrderCount?: number;
+}
+
+export interface ShiprocketPickupLocation {
+  id: number;
+  pickupLocation: string;
+  name: string;
+  email: string;
+  phone: string;
+  address: string;
+  address2: string;
+  city: string;
+  state: string;
+  country: string;
+  pinCode: string;
+  phoneVerified: boolean;
+  latitude: number | null;
+  longitude: number | null;
+}
+
+export interface StoreStockItem {
+  productColorId: string;
+  colorName: string;
+  hexCode: string | null;
+  productId: string;
+  productName: string;
+  sku: string;
+  categoryName: string | null;
+  /** On hand at the selected store. */
+  quantity: number;
+  /** Website total across all stores. */
+  websiteTotal: number;
+}
+
+export interface StoreWithStock {
+  id: string;
+  name: string;
+  code: string;
+  isDefault: boolean;
+}
+
+export interface StoreManager {
+  id: string;
+  name: string;
+  email: string;
+  role: string;
+  isActive: boolean;
+  lastLoginAt: string | null;
+  createdAt: string;
+}
+
+export interface StoreBranchDetail extends StoreBranch {
+  managers: StoreManager[];
+}
+
+export interface OrderStoreRef {
+  id: string;
+  name: string;
+  code: string;
+  city?: string;
 }
 
 export interface Coupon {

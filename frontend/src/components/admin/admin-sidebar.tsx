@@ -19,17 +19,20 @@ import {
   X,
   Truck,
   IndianRupee,
+  Store,
 } from 'lucide-react';
 import { useState } from 'react';
 import { cn } from '@/lib/utils';
 import { adminAuthService, adminCategoryService, adminDashboardService, adminOrderService, adminProductService } from '@/services/admin.service';
 import { toast } from 'sonner';
+import { isStoreManagerPathAllowed, useAdminMe, useVisibleStores } from '@/lib/use-admin-me';
 
 const navItems = [
   { href: '/admin', label: 'Dashboard', icon: LayoutDashboard, prefetchKey: 'dashboard-stats' as const },
   { href: '/admin/orders', label: 'Orders', icon: ShoppingCart, prefetchKey: 'admin-orders' as const },
   { href: '/admin/refunds', label: 'Coupon refunds', icon: IndianRupee, prefetchKey: 'admin-refunds' as const },
   { href: '/admin/dispatches', label: 'Dispatches', icon: Truck, prefetchKey: 'admin-dispatches' as const },
+  { href: '/admin/stores', label: 'Stores', icon: Store, prefetchKey: 'admin-stores' as const },
   { href: '/admin/products', label: 'Products', icon: Package, prefetchKey: 'admin-products' as const },
   { href: '/admin/categories', label: 'Categories', icon: Shapes, prefetchKey: 'admin-categories' as const },
   { href: '/admin/stock', label: 'Stock', icon: Warehouse, prefetchKey: 'admin-inventory' as const },
@@ -46,6 +49,12 @@ export function AdminSidebar() {
   const searchParams = useSearchParams();
   const queryClient = useQueryClient();
   const [isOpen, setIsOpen] = useState(false);
+  const { isStoreManager } = useAdminMe();
+  const { data: visibleStores } = useVisibleStores(isStoreManager);
+  const managerStoreName = isStoreManager ? visibleStores?.[0]?.name : undefined;
+  const visibleNavItems = isStoreManager
+    ? navItems.filter((item) => isStoreManagerPathAllowed(item.href))
+    : navItems;
 
   if (pathname === '/admin/login') return null;
 
@@ -128,13 +137,15 @@ export function AdminSidebar() {
           </div>
           <div>
             <p className="text-sm font-bold text-[#0f172a]">Pavani Creations</p>
-            <p className="text-[0.65rem] font-medium text-[#64748b]">Admin Console</p>
+            <p className="text-[0.65rem] font-medium text-[#64748b]">
+              {isStoreManager ? managerStoreName ?? 'Store Console' : 'Admin Console'}
+            </p>
           </div>
         </div>
 
         {/* Nav */}
         <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4" aria-label="Admin navigation">
-          {navItems.map((item) => {
+          {visibleNavItems.map((item) => {
             const Icon = item.icon;
             const active = isActive(item.href);
             // Keep status tab / search — list page query, or detail page returnTo

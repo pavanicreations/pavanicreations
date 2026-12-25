@@ -23,6 +23,7 @@ import {
   estimatedDeliveryDateFromEtd,
   normalizeShiprocketEtdLabel,
 } from '@/utils/delivery-estimate';
+import { storeService, type StorePickup } from '@/modules/stores/store.service';
 
 const PENDING_STATUSES: OrderStatus[] = ['PLACED', 'PAYMENT_PENDING', 'CONFIRMED'];
 const REVENUE_STATUSES: OrderStatus[] = [
@@ -285,10 +286,12 @@ export class ShippingService {
     search?: string,
     dateRange?: { gte?: Date; lte?: Date },
     deliveryType?: string,
+    storeId?: string | null,
   ): Prisma.OrderWhereInput {
     const where: Prisma.OrderWhereInput = {
       deletedAt: null,
       status: 'READY_TO_SHIP',
+      ...(storeId ? { storeId } : {}),
       // Real Shiprocket bookings (AWB optional — Instant/HL soft-assign may not return AWB yet)
       shipping: {
         is: {
@@ -350,27 +353,29 @@ export class ShippingService {
   private async getCourierPartnerCounts(
     search?: string,
     deliveryType?: string,
+    storeId?: string | null,
   ): Promise<{
     total: number;
     unassigned: number;
     partners: { key: string; label: string; count: number }[];
   }> {
     const dt = (deliveryType || 'ALL').toUpperCase();
-    const cacheKey = `dashboard:courier-counts:${search?.trim() || 'all'}:${dt}`;
-    return withCache(cacheKey, 30 * 1000, () => this.fetchCourierPartnerCounts(search, dt));
+    const cacheKey = `dashboard:courier-counts:${search?.trim() || 'all'}:${dt}:${storeId || 'all'}`;
+    return withCache(cacheKey, 30 * 1000, () => this.fetchCourierPartnerCounts(search, dt, storeId));
   }
 
   private async fetchCourierPartnerCounts(
     search?: string,
     deliveryType = 'ALL',
+    storeId?: string | null,
   ): Promise<{
     total: number;
     unassigned: number;
     partners: { key: string; label: string; count: number }[];
   }> {
     // Use Prisma when filtering by delivery type (JSON path) or search
-    if (search?.trim() || deliveryType !== 'ALL') {
-      const baseWhere = this.buildDispatchOrderWhere(undefined, search, undefined, deliveryType);
+    if (search?.trim() || deliveryType !== 'ALL' || storeId) {
+      const baseWhere = this.buildDispatchOrderWhere(undefined, search, undefined, deliveryType, storeId);
       const readyOrders = await prisma.order.findMany({
         where: baseWhere,
         select: { shipping: { select: { courierName: true } } },
@@ -426,7 +431,7 @@ export class ShippingService {
     return { total, unassigned, partners };
   }
 
-  async listDispatches(query: Record<string, string>) {
+  async listDispatches(query: Record<string, string>, scopeStoreId: string | null = null) {
     this.scheduleShiprocketCancellationSync();
 
     const { page, limit, skip } = parsePagination(query);
@@ -440,7 +445,8 @@ export class ShippingService {
     const search = query.search?.trim();
     const dateRange = parseCreatedAtFilter(query);
     const deliveryType = (query.deliveryType || 'ALL').toUpperCase();
-    const where = this.buildDispatchOrderWhere(courier, search, dateRange, deliveryType);
+    const storeId = scopeStoreId || query.storeId?.trim() || null;
+    const where = this.buildDispatchOrderWhere(courier, search, dateRange, deliveryType, storeId);
 
     const [orders, total, partnerCounts] = await Promise.all([
       prisma.order.findMany({
@@ -451,7 +457,7 @@ export class ShippingService {
         take: limit,
       }),
       prisma.order.count({ where }),
-      this.getCourierPartnerCounts(search, deliveryType),
+      this.getCourierPartnerCounts(search, deliveryType, storeId),
     ]);
 
     const dispatches = orders.map((order) => ({
@@ -562,6 +568,7 @@ export class ShippingService {
     const weightKg = this.resolveOrderWeightKg(order);
     const declaredValue = Number(order.grandTotal);
     const packageDims = this.resolveOrderPackageDimensions(order);
+    const pickup = await storeService.resolvePickup(order.storeId);
 
     if (resolvedMode === 'quick') {
       const quickPayload = await this.buildQuickLocationPayload(order, address);
@@ -627,6 +634,7 @@ export class ShippingService {
       }
       const couriers = await shiprocketService.getInternationalCouriers({
         deliveryPostalCode: postalCode,
+        pickupPostalCode: pickup.pincode,
         weightKg,
         declaredValue: Math.max(Number(order.subtotal), 1),
         deliveryCountryCode: countryCode,
@@ -642,6 +650,7 @@ export class ShippingService {
 
     const couriers = await shiprocketService.getAvailableCouriers({
       deliveryPostalCode: postalCode,
+      pickupPostalCode: pickup.pincode,
       weightKg,
       declaredValue,
     });
@@ -774,6 +783,7 @@ export class ShippingService {
       }
     }
 
+    const pickup = await storeService.resolvePickup(order.storeId);
     let shipmentId: number;
     let shiprocketOrderId = '';
     let shiprocketOrder: Record<string, unknown> = {};
@@ -797,7 +807,7 @@ export class ShippingService {
         const payload: Record<string, unknown> = {
           order_id: orderRef,
           order_date: order.createdAt.toISOString().split('T')[0],
-          pickup_location: env.SHIPROCKET_PICKUP_LOCATION || 'Primary',
+          pickup_location: pickup.location,
           billing_customer_name: nameParts[0],
           billing_last_name: nameParts.slice(1).join(' ') || '.',
           billing_address: address.addressLine1,
@@ -1105,6 +1115,7 @@ export class ShippingService {
     const payload = this.buildShiprocketOrderPayload(order, address, orderRef, {
       international: true,
       countryCode,
+      pickup: await storeService.resolvePickup(order.storeId),
     });
 
     const shiprocketOrder = await shiprocketService.createInternationalForwardShipment(payload);
@@ -1269,7 +1280,7 @@ export class ShippingService {
       customerName: order.customerName,
       customerPhone: order.customerPhone,
       customerEmail: order.customerEmail,
-      pickupLocation: env.SHIPROCKET_PICKUP_LOCATION || 'Primary',
+      pickupLocation: quickLocation.pickupLocation,
       billingAddress: address.addressLine1,
       billingAddress2: [address.addressLine2, address.landmark].filter(Boolean).join(', ') || undefined,
       billingCity: address.city,
@@ -2420,6 +2431,7 @@ export class ShippingService {
     order: {
       items: Array<{ quantity: number; weight: Prisma.Decimal | null }>;
       grandTotal: Prisma.Decimal;
+      storeId: string | null;
     },
     address: {
       postalCode: string;
@@ -2430,7 +2442,11 @@ export class ShippingService {
       state: string;
     },
   ) {
-    const pickup = await this.getPickupCoordinates();
+    const store = await storeService.resolvePickup(order.storeId);
+    const pickup =
+      store.latitude != null && store.longitude != null
+        ? { latitude: store.latitude, longitude: store.longitude }
+        : await this.getPickupCoordinates();
     if (address.latitude == null || address.longitude == null) {
       throw new ApiError(
         400,
@@ -2439,7 +2455,8 @@ export class ShippingService {
     }
 
     return {
-      pickupPostalCode: env.SHIPROCKET_PICKUP_PINCODE,
+      pickupLocation: store.location,
+      pickupPostalCode: store.pincode,
       deliveryPostalCode: address.postalCode,
       pickupLatitude: pickup.latitude,
       pickupLongitude: pickup.longitude,
@@ -2486,7 +2503,7 @@ export class ShippingService {
       longitude?: number;
     },
     orderRef: string,
-    options?: { international?: boolean; countryCode?: string },
+    options?: { international?: boolean; countryCode?: string; pickup?: StorePickup },
   ) {
     const nameParts = order.customerName.trim().split(/\s+/);
     const firstName = nameParts[0] || 'Customer';
@@ -2506,7 +2523,7 @@ export class ShippingService {
     const payload: Record<string, unknown> = {
       order_id: orderRef,
       order_date: orderDate,
-      pickup_location: env.SHIPROCKET_PICKUP_LOCATION || 'Primary',
+      pickup_location: options?.pickup?.location || env.SHIPROCKET_PICKUP_LOCATION || 'Primary',
       billing_customer_name: firstName,
       billing_last_name: lastName,
       billing_address: address.addressLine1,
@@ -2541,11 +2558,14 @@ export class ShippingService {
       const shippingCountry =
         address.country?.trim() || countryCode || 'International';
       payload.billing_country = 'India';
-      payload.billing_pincode = env.SHIPROCKET_PICKUP_PINCODE;
-      payload.billing_state = 'Telangana';
-      payload.billing_city = 'Hyderabad';
+      const origin = options.pickup;
+      payload.billing_pincode = origin?.pincode || env.SHIPROCKET_PICKUP_PINCODE;
+      payload.billing_state = origin?.state || 'Telangana';
+      payload.billing_city = origin?.city || 'Hyderabad';
       payload.billing_address =
-        env.SHIPROCKET_PICKUP_LOCATION || 'Pavani Creations — Primary pickup';
+        origin?.addressLine1 ||
+        env.SHIPROCKET_PICKUP_LOCATION ||
+        'Pavani Creations — Primary pickup';
       payload.shipping_is_billing = 0;
       payload.shipping_customer_name = firstName;
       payload.shipping_last_name = lastName;

@@ -8,6 +8,7 @@ import type { JwtPayload } from '@/middleware/auth';
 import { setSocketServer } from '@/realtime/emitter';
 import { REALTIME_EVENTS } from '@/realtime/events';
 import { isValidRealtimePhone, normalizePhoneForRealtime } from '@/realtime/phone';
+import { isStoreManagerRole } from '@/shared/admin-roles';
 
 const ADMIN_ROOM = 'admin';
 const cookieModule = cookie as unknown as {
@@ -65,7 +66,8 @@ export function initSocketServer(httpServer: HttpServer): Server {
 
   io.on('connection', (socket) => {
     const admin = verifyAdminToken(getAccessTokenFromSocket(socket));
-    if (admin) {
+    // Store managers stay out of the all-stores admin room (it broadcasts every order).
+    if (admin && !isStoreManagerRole(admin.role)) {
       void socket.join(ADMIN_ROOM);
       socket.data.isAdmin = true;
       socket.emit(REALTIME_EVENTS.CONNECTION_READY, { role: 'admin' });
@@ -77,7 +79,7 @@ export function initSocketServer(httpServer: HttpServer): Server {
     // Re-join admin room after login/reconnect (client may reconnect with fresh cookies).
     socket.on(REALTIME_EVENTS.ADMIN_JOIN, () => {
       const verified = verifyAdminToken(getAccessTokenFromSocket(socket));
-      if (!verified) {
+      if (!verified || isStoreManagerRole(verified.role)) {
         socket.emit(REALTIME_EVENTS.CONNECTION_READY, { role: 'guest', error: 'unauthorized' });
         return;
       }

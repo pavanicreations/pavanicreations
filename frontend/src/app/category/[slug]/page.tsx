@@ -74,10 +74,12 @@ export default async function CategoryPage({ params }: Props) {
           <link key={`preload-cat-prod-${prod.id}`} rel="preload" as="image" href={prod.defaultImage} />
         ) : null
       ))}
-      <div className="bg-beige py-6 pattern-mandala sm:py-12">
-        <div className="mx-auto max-w-[90rem] px-4 text-center sm:px-6 lg:px-10">
-          <p className="text-xs font-semibold tracking-[0.3em] text-gold-dark">COLLECTION</p>
-          <h1 className="mt-2 font-serif text-3xl tracking-[0.1em] text-gold-dark sm:text-4xl">{category.name}</h1>
+      <div className="border-b border-gold/15 bg-ivory py-12 sm:py-16">
+        <div className="mx-auto max-w-[90rem] px-4 sm:px-6 lg:px-10">
+          <p className="text-[0.7rem] font-medium uppercase tracking-[0.24em] text-gold-dark">
+            Collection
+          </p>
+          <h1 className="mt-2 font-serif text-4xl text-charcoal sm:text-5xl">{category.name}</h1>
         </div>
       </div>
 

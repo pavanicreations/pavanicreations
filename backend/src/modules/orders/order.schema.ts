@@ -212,6 +212,7 @@ export const orderQuerySchema = z.object({
   startDate: z.string().optional(),
   endDate: z.string().optional(),
   isAdminOrder: z.string().optional(),
+  storeId: z.union([z.string().uuid('Invalid store ID'), z.literal('unassigned')]).optional(),
   sortBy: z
     .enum(['createdAt', 'updatedAt', 'grandTotal', 'orderNumber'])
     .optional()

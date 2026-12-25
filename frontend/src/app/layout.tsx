@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next';
-import { Noto_Sans_Telugu, Playfair_Display, Poppins } from 'next/font/google';
+import { Cormorant, Noto_Sans_Telugu, Outfit } from 'next/font/google';
 import { cache } from 'react';
 import { Providers } from '@/components/providers';
 import { StorefrontChrome } from '@/components/layout/storefront-chrome';
@@ -10,19 +10,19 @@ import { organizationJsonLd } from '@/lib/json-ld';
 import type { PublicSettings } from '@/types';
 import './globals.css';
 
-const playfair = Playfair_Display({
+const cormorant = Cormorant({
   subsets: ['latin'],
-  weight: ['400', '600'],
-  variable: '--font-playfair',
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-cormorant',
   display: 'swap',
   adjustFontFallback: true,
   fallback: ['Georgia', 'serif'],
 });
 
-const poppins = Poppins({
+const outfit = Outfit({
   subsets: ['latin'],
-  weight: ['400', '500', '600'],
-  variable: '--font-poppins',
+  weight: ['300', '400', '500', '600'],
+  variable: '--font-outfit',
   display: 'swap',
   adjustFontFallback: true,
   fallback: ['Arial', 'Helvetica', 'sans-serif'],
@@ -51,24 +51,24 @@ const getLayoutSettings = cache(async (): Promise<PublicSettings> => {
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: 'Pavani Creations | Where Every Weave Tells a Story',
+    default: 'Pavani Creations | Handwoven Sarees from Hyderabad',
     template: '%s | Pavani Creations',
   },
   description:
-    'Discover exquisite handcrafted sarees at Pavani Creations. Authentic weaves, pure tradition, timeless elegance.',
-  keywords: ['sarees', 'silk sarees', 'banarasi', 'kanjivaram', 'handloom', 'indian sarees'],
+    'Pavani Creations is a Hyderabad atelier for handwoven sarees — silk, handloom, and festive weaves chosen with care.',
+  keywords: ['sarees', 'silk sarees', 'banarasi', 'kanjivaram', 'handloom', 'indian sarees', 'hyderabad'],
   openGraph: {
     type: 'website',
     locale: 'en_IN',
     siteName: 'Pavani Creations',
-    title: 'Pavani Creations | Where Every Weave Tells a Story',
-    description: 'Authentic weaves. Pure tradition. Timeless elegance.',
+    title: 'Pavani Creations | Handwoven Sarees from Hyderabad',
+    description: 'An atelier for handwoven sarees — quiet luxury, lasting craft.',
     images: [{ url: '/logo.png', width: 1024, height: 512, alt: 'Pavani Creations' }],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Pavani Creations',
-    description: 'Authentic weaves. Pure tradition. Timeless elegance.',
+    description: 'An atelier for handwoven sarees — quiet luxury, lasting craft.',
     images: ['/logo.png'],
   },
   robots: { index: true, follow: true },
@@ -81,7 +81,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html
       lang="en"
-      className={`${playfair.variable} ${poppins.variable} ${notoTelugu.variable} ${poppins.className}`}
+      className={`${cormorant.variable} ${outfit.variable} ${notoTelugu.variable} ${outfit.className}`}
     >
       <head>
         <link rel="manifest" href="/manifest.json" />

@@ -54,7 +54,7 @@ export function Providers({ children }: { children: ReactNode }) {
             background: '#ffffff',
             border: '1px solid #c5a059',
             color: '#111111',
-            fontFamily: 'var(--font-poppins), sans-serif',
+            fontFamily: 'var(--font-outfit), sans-serif',
           },
         }}
         mobileOffset={{ top: '4.25rem' }}

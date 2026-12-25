@@ -1,6 +1,14 @@
 'use client';
 
-import { FormEvent, useCallback, useEffect, useRef, useState } from 'react';
+import {
+  FormEvent,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+} from 'react';
 import { Eye, EyeOff } from 'lucide-react';
 import { toast } from 'sonner';
 import {
@@ -13,7 +21,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { GOOGLE_CLIENT_ID, GoogleSignInButton } from '@/components/auth/google-sign-in-button';
+import { GoogleSignInButton } from '@/components/auth/google-sign-in-button';
 import { customerAuthService } from '@/services/customer-auth.service';
 import type { StoreCustomer } from '@/services/customer-auth.service';
 import { getApiErrorMessage } from '@/lib/api-error';
@@ -22,6 +30,8 @@ import { cn } from '@/lib/utils';
 type Mode = 'login' | 'register';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const LOGIN_ANCHOR_ID = 'customer-login-anchor';
+const DROPDOWN_WIDTH = 360;
 
 export type CustomerLoginDialogProps = {
   open: boolean;
@@ -34,6 +44,11 @@ export type CustomerLoginDialogProps = {
   successMessage?: string;
   /** Called after a successful login/registration (and dialog closes). */
   onVerified?: () => void;
+  /**
+   * On laptop/desktop, pin the panel under `#customer-login-anchor` (navbar Sign in).
+   * Mobile stays centered. Set false for forced center (e.g. checkout).
+   */
+  dropdownOnDesktop?: boolean;
 };
 
 export function CustomerLoginDialog({
@@ -45,6 +60,7 @@ export function CustomerLoginDialog({
   submitLabel = 'Login',
   successMessage = 'Logged in',
   onVerified,
+  dropdownOnDesktop = true,
 }: CustomerLoginDialogProps) {
   const [mode, setMode] = useState<Mode>('login');
   const [name, setName] = useState('');
@@ -55,6 +71,8 @@ export function CustomerLoginDialog({
   const inFlight = useRef(false);
   /** Lift dialog toward top on mobile when the soft keyboard is open. */
   const [keyboardLifted, setKeyboardLifted] = useState(false);
+  const [dropdownStyle, setDropdownStyle] = useState<CSSProperties | undefined>();
+  const [isDropdown, setIsDropdown] = useState(false);
 
   const reset = useCallback(() => {
     setMode('login');
@@ -64,12 +82,61 @@ export function CustomerLoginDialog({
     setShowPassword(false);
     setSubmitting(false);
     setKeyboardLifted(false);
+    setDropdownStyle(undefined);
+    setIsDropdown(false);
     inFlight.current = false;
   }, []);
 
   useEffect(() => {
     if (!open) reset();
   }, [open, reset]);
+
+  useLayoutEffect(() => {
+    if (!open || !dropdownOnDesktop) {
+      setDropdownStyle(undefined);
+      setIsDropdown(false);
+      return;
+    }
+
+    const place = () => {
+      const desktop = window.matchMedia('(min-width: 640px)').matches;
+      const anchor = document.getElementById(LOGIN_ANCHOR_ID);
+      if (!desktop || !anchor) {
+        setDropdownStyle(undefined);
+        setIsDropdown(false);
+        return;
+      }
+
+      const rect = anchor.getBoundingClientRect();
+      const width = Math.min(DROPDOWN_WIDTH, window.innerWidth - 24);
+      let left = rect.right - width;
+      left = Math.max(12, Math.min(left, window.innerWidth - width - 12));
+      // Keep panel fully on-screen with no internal scroll (compact form ~420px).
+      const panelHeight = 440;
+      let top = rect.bottom + 10;
+      if (top + panelHeight > window.innerHeight - 12) {
+        top = Math.max(12, window.innerHeight - panelHeight - 12);
+      }
+
+      setIsDropdown(true);
+      setDropdownStyle({
+        top,
+        left,
+        width,
+        maxWidth: `min(${DROPDOWN_WIDTH}px, calc(100vw - 1.5rem))`,
+        overflow: 'hidden',
+        transform: 'none',
+      });
+    };
+
+    place();
+    window.addEventListener('resize', place);
+    window.addEventListener('scroll', place, true);
+    return () => {
+      window.removeEventListener('resize', place);
+      window.removeEventListener('scroll', place, true);
+    };
+  }, [open, dropdownOnDesktop]);
 
   useEffect(() => {
     if (!open) return;
@@ -185,57 +252,38 @@ export function CustomerLoginDialog({
   };
 
   const isRegister = mode === 'register';
-  const heading = title ?? (isRegister ? 'Create account' : 'Login');
+  const heading = title ?? (isRegister ? 'Register' : 'Login');
   const subheading =
     description ??
     (isRegister
-      ? 'Sign up with your email to track orders and check out faster.'
-      : 'Login with your email and password, or continue with Google.');
+      ? 'Create an account to track orders and check out faster.'
+      : 'Enter your email and password to continue.');
+
+  const switchMode = (next: Mode) => {
+    setMode(next);
+    setPassword('');
+    setShowPassword(false);
+  };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
+        overlayClassName={isDropdown ? 'bg-black/20 backdrop-blur-[1px]' : undefined}
+        style={isDropdown ? dropdownStyle : undefined}
         className={cn(
-          'max-w-md border-beige bg-cream transition-[top,transform] duration-200 sm:rounded-2xl',
-          'max-sm:max-h-[min(92dvh,100%)] max-sm:overflow-y-auto',
-          keyboardLifted && 'max-sm:!top-[38%] max-sm:!-translate-y-1/2',
+          'max-w-md gap-3 overflow-hidden border-beige bg-cream p-4 transition-[top,left,transform] duration-200 sm:rounded-xl sm:p-5',
+          'max-sm:!max-h-none',
+          keyboardLifted && !isDropdown && 'max-sm:!top-[38%] max-sm:!-translate-y-1/2',
+          isDropdown &&
+            '!translate-x-0 !translate-y-0 rounded-xl shadow-2xl data-[state=open]:slide-in-from-top-2',
         )}
       >
-        <DialogHeader>
-          <DialogTitle className="font-serif text-2xl text-charcoal">{heading}</DialogTitle>
-          <DialogDescription className="text-brown-light">{subheading}</DialogDescription>
+        <DialogHeader className="space-y-1">
+          <DialogTitle className="font-serif text-xl text-charcoal sm:text-2xl">{heading}</DialogTitle>
+          <DialogDescription className="text-sm text-brown-light">{subheading}</DialogDescription>
         </DialogHeader>
 
-        <div
-          role="tablist"
-          aria-label="Login or create account"
-          className="grid grid-cols-2 rounded-lg bg-beige/50 p-1 text-sm font-medium"
-        >
-          {(['login', 'register'] as const).map((value) => (
-            <button
-              key={value}
-              type="button"
-              role="tab"
-              aria-selected={mode === value}
-              disabled={submitting}
-              onClick={() => {
-                setMode(value);
-                setPassword('');
-                setShowPassword(false);
-              }}
-              className={cn(
-                'rounded-md px-3 py-2 transition-colors',
-                mode === value
-                  ? 'bg-white text-charcoal shadow-sm'
-                  : 'text-brown-light hover:text-charcoal',
-              )}
-            >
-              {value === 'login' ? 'Login' : 'Create account'}
-            </button>
-          ))}
-        </div>
-
-        <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+        <form onSubmit={handleSubmit} className="space-y-3" noValidate>
           {isRegister ? (
             <div>
               <Label htmlFor="customer-auth-name">Full name</Label>
@@ -247,7 +295,7 @@ export function CustomerLoginDialog({
                 onChange={(e) => setName(e.target.value)}
                 onFocus={onFieldFocus}
                 onBlur={onFieldBlur}
-                className="mt-1.5"
+                className="mt-1 h-10"
                 maxLength={80}
                 disabled={submitting}
               />
@@ -266,7 +314,7 @@ export function CustomerLoginDialog({
               onChange={(e) => setEmail(e.target.value)}
               onFocus={onFieldFocus}
               onBlur={onFieldBlur}
-              className="mt-1.5"
+              className="mt-1 h-10"
               maxLength={254}
               disabled={submitting}
               autoFocus
@@ -275,7 +323,7 @@ export function CustomerLoginDialog({
 
           <div>
             <Label htmlFor="customer-auth-password">Password</Label>
-            <div className="relative mt-1.5">
+            <div className="relative mt-1">
               <Input
                 id="customer-auth-password"
                 type={showPassword ? 'text' : 'password'}
@@ -285,7 +333,7 @@ export function CustomerLoginDialog({
                 onChange={(e) => setPassword(e.target.value)}
                 onFocus={onFieldFocus}
                 onBlur={onFieldBlur}
-                className="pr-10"
+                className="h-10 pr-10"
                 maxLength={72}
                 disabled={submitting}
               />
@@ -301,31 +349,56 @@ export function CustomerLoginDialog({
             </div>
           </div>
 
-          <Button type="submit" variant="gold" className="w-full" disabled={submitting}>
+          <Button type="submit" variant="gold" className="h-10 w-full" disabled={submitting}>
             {submitting
               ? isRegister
                 ? 'Creating account…'
                 : 'Logging in…'
               : isRegister
-                ? 'Create account'
+                ? 'Register'
                 : submitLabel}
           </Button>
         </form>
 
-        {GOOGLE_CLIENT_ID ? (
-          <>
-            <div className="flex items-center gap-3 text-xs uppercase tracking-wider text-brown-light">
-              <span className="h-px flex-1 bg-beige" />
-              or
-              <span className="h-px flex-1 bg-beige" />
-            </div>
-            <GoogleSignInButton
-              onCredential={handleGoogle}
-              text={isRegister ? 'signup_with' : 'signin_with'}
-              disabled={submitting}
-            />
-          </>
-        ) : null}
+        <div className="flex items-center gap-3 text-xs text-muted">
+          <span className="h-px flex-1 bg-beige" />
+          or
+          <span className="h-px flex-1 bg-beige" />
+        </div>
+
+        <GoogleSignInButton
+          onCredential={handleGoogle}
+          text={isRegister ? 'signup_with' : 'signin_with'}
+          disabled={submitting}
+        />
+
+        <p className="text-center text-sm text-muted">
+          {isRegister ? (
+            <>
+              Already have an account?{' '}
+              <button
+                type="button"
+                disabled={submitting}
+                onClick={() => switchMode('login')}
+                className="font-medium text-gold-dark underline-offset-2 hover:underline"
+              >
+                Login
+              </button>
+            </>
+          ) : (
+            <>
+              New user?{' '}
+              <button
+                type="button"
+                disabled={submitting}
+                onClick={() => switchMode('register')}
+                className="font-medium text-gold-dark underline-offset-2 hover:underline"
+              >
+                Register
+              </button>
+            </>
+          )}
+        </p>
       </DialogContent>
     </Dialog>
   );

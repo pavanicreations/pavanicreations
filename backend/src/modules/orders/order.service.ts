@@ -1,6 +1,5 @@
 import { OrderStatus, Prisma, CouponType } from '@prisma/client';
 import { prisma } from '@/config/database';
-import { env } from '@/config/env';
 import { runPrismaTransaction } from '@/utils/prisma-transaction';
 import { ApiError } from '@/shared/api-response';
 import {
@@ -32,6 +31,8 @@ import {
 import { invalidateCache, withCache, STORE_CACHE_TTL_MS } from '@/utils/memory-cache';
 import { realtime } from '@/realtime/emitter';
 import { shippingService } from '@/modules/dashboard/dashboard.service';
+import { storeService } from '@/modules/stores/store.service';
+import { storeStockService } from '@/modules/stores/store-stock.service';
 
 interface CheckoutItem {
   productId: string;
@@ -71,6 +72,7 @@ const SUCCESSFUL_ORDER_STATUSES = new Set<OrderStatus>([
 
 /** Full order graph for admin detail / mutation responses — no external API sync. */
 const orderDetailInclude = {
+  store: { select: { id: true, name: true, code: true, city: true } },
   items: {
     include: {
       product: {
@@ -844,7 +846,7 @@ export class OrderService {
       // Always quote Shiprocket for a real ETA — even when Instant is free.
       try {
         const quote = await shiprocketService.quoteQuickDelivery({
-          pickupPostalCode: env.SHIPROCKET_PICKUP_PINCODE,
+          pickupPostalCode: (await storeService.resolvePickup()).pincode,
           deliveryPostalCode: delivery.postalCode?.trim() || '500001',
           pickupLatitude: pickup.latitude,
           pickupLongitude: pickup.longitude,
@@ -1057,6 +1059,7 @@ export class OrderService {
     }
 
     // DB write overlaps remaining Razorpay RTT.
+    // Orders start unassigned; the first store with stock to confirm it takes it.
     const orderPromise = runPrismaTransaction(async (tx) => {
       const created = await tx.order.create({
         data: {
@@ -1254,10 +1257,13 @@ export class OrderService {
       );
     }
 
+    const storeId = await storeService.getDefaultStoreId();
+
     const order = await runPrismaTransaction(async (tx) => {
       const created = await tx.order.create({
         data: {
           orderNumber,
+          storeId,
           status: data.status || 'CONFIRMED',
           customerName: data.customerName,
           customerEmail: data.customerEmail,
@@ -1889,7 +1895,8 @@ export class OrderService {
     });
   }
 
-  async findAll(query: Record<string, string>) {
+  /** `scopeStoreId` limits results to one store (store managers); `query.storeId` is an optional admin filter. */
+  async findAll(query: Record<string, string>, scopeStoreId: string | null = null) {
     // Kick Razorpay sync in the background — do not block list TTFB.
     if (query.status === 'PAYMENT_PENDING' || !query.status) {
       this.scheduleStalePendingSync(query.status === 'PAYMENT_PENDING' ? 30 : 10);
@@ -1948,6 +1955,17 @@ export class OrderService {
         where.status = query.status as OrderStatus;
       }
     }
+    if (scopeStoreId) {
+      const claimableIds = await storeStockService.claimableOrderIds(scopeStoreId);
+      where.AND = [
+        ...(Array.isArray(where.AND) ? where.AND : where.AND ? [where.AND] : []),
+        { OR: [{ storeId: scopeStoreId }, { id: { in: claimableIds } }] },
+      ];
+    } else if (query.storeId === 'unassigned') {
+      where.storeId = null;
+    } else if (query.storeId) {
+      where.storeId = query.storeId;
+    }
     if (query.isAdminOrder === 'true') where.isAdminOrder = true;
     if (query.isAdminOrder === 'false') where.isAdminOrder = false;
     if (query.search) {
@@ -1997,6 +2015,7 @@ export class OrderService {
           shippingAddress: true,
           createdAt: true,
           updatedAt: true,
+          store: { select: { id: true, name: true, code: true } },
           returnRequests: {
             where: { status: 'RETURNED' },
             select: { id: true, status: true },
@@ -2013,10 +2032,15 @@ export class OrderService {
     return { orders, meta: buildPaginationMeta(page, limit, total) };
   }
 
-  async bulkUpdateStatus(orderIds: string[], status: OrderStatus, notes?: string) {
+  async bulkUpdateStatus(
+    orderIds: string[],
+    status: OrderStatus,
+    notes?: string,
+    actorStoreId: string | null = null,
+  ) {
     const uniqueIds = [...new Set(orderIds)];
     const results = await Promise.allSettled(
-      uniqueIds.map((id) => this.updateStatus(id, status, notes)),
+      uniqueIds.map((id) => this.updateStatus(id, status, notes, actorStoreId)),
     );
 
     const succeeded: string[] = [];
@@ -2107,13 +2131,15 @@ export class OrderService {
     return healed;
   }
 
-  async updateStatus(id: string, status: OrderStatus, notes?: string) {
+  /** `actorStoreId` is set when a store manager makes the change. */
+  async updateStatus(id: string, status: OrderStatus, notes?: string, actorStoreId: string | null = null) {
     const order = await prisma.order.findFirst({
       where: { id, deletedAt: null },
       select: {
         id: true,
         orderNumber: true,
         status: true,
+        storeId: true,
         grandTotal: true,
         customerPhone: true,
         couponId: true,
@@ -2149,6 +2175,7 @@ export class OrderService {
     }
 
     this.assertValidStatusTransition(order.status, status);
+    this.assertStoreMayChange(order, status, actorStoreId);
 
     // After Shiprocket AWB, carrier is source of truth for forward fulfillment.
     const shiprocketOwned = ['SHIPPED', 'IN_TRANSIT', 'DELIVERED'] as const;
@@ -2168,7 +2195,12 @@ export class OrderService {
     const cancelling =
       status === 'CANCELLED' && ['PLACED', 'PAYMENT_PENDING'].includes(order.status);
 
+    const fulfilmentStoreId = confirming
+      ? await this.resolveFulfilmentStore(order, actorStoreId)
+      : null;
+
     await runPrismaTransaction(async (tx) => {
+      if (fulfilmentStoreId) await this.claimOrderForStore(tx, order, fulfilmentStoreId);
       await tx.order.update({
         where: { id },
         data: { status, ...(notes !== undefined && { notes }) },
@@ -2251,6 +2283,7 @@ export class OrderService {
         height?: number | null;
       }>;
     },
+    actorStoreId: string | null = null,
   ) {
     // Light load for validation — avoid full detail include before write
     const order = await prisma.order.findFirst({
@@ -2259,6 +2292,7 @@ export class OrderService {
         id: true,
         orderNumber: true,
         status: true,
+        storeId: true,
         grandTotal: true,
         customerName: true,
         customerPhone: true,
@@ -2381,6 +2415,12 @@ export class OrderService {
       statusChanged &&
       data.status === 'CONFIRMED' &&
       ['PLACED', 'PAYMENT_PENDING'].includes(order.status);
+    this.assertStoreMayChange(order, statusChanged ? data.status! : order.status, actorStoreId, {
+      detailsOnly: !statusChanged,
+    });
+    const fulfilmentStoreId = confirming
+      ? await this.resolveFulfilmentStore(order, actorStoreId)
+      : null;
     const cancelling =
       statusChanged &&
       data.status === 'CANCELLED' &&
@@ -2394,6 +2434,7 @@ export class OrderService {
       data.shippingAddress === undefined;
 
     await runPrismaTransaction(async (tx) => {
+      if (fulfilmentStoreId) await this.claimOrderForStore(tx, order, fulfilmentStoreId);
       const writes: Promise<unknown>[] = [];
 
       if (hasOrderPatch) {
@@ -2884,6 +2925,54 @@ export class OrderService {
     return true;
   }
 
+  /** A store manager may only confirm (take) an open order; everything else needs it to be theirs. */
+  private assertStoreMayChange(
+    order: { storeId: string | null },
+    nextStatus: OrderStatus,
+    actorStoreId: string | null,
+    options: { detailsOnly?: boolean } = {},
+  ) {
+    if (!actorStoreId || order.storeId) return;
+    if (options.detailsOnly || nextStatus !== 'CONFIRMED') {
+      throw new ApiError(403, 'Confirm this order first to take it for your store');
+    }
+  }
+
+  /** Store that fulfils a confirmed order: its current store, the acting store, or the first store with stock. */
+  private async resolveFulfilmentStore(
+    order: { storeId: string | null; items: Array<{ productColorId: string; quantity: number }> },
+    actorStoreId: string | null,
+  ): Promise<string> {
+    if (order.storeId) return order.storeId;
+    if (actorStoreId) return actorStoreId;
+    const [first] = await storeStockService.storesWithStock(order.items);
+    if (!first) {
+      throw new ApiError(
+        409,
+        'No store has stock for every item in this order. Update store stock or assign a store first.',
+      );
+    }
+    return first.id;
+  }
+
+  /** Takes the store's stock and, for an open order, claims it (fails if another store got there first). */
+  private async claimOrderForStore(
+    tx: Prisma.TransactionClient,
+    order: { id: string; storeId: string | null; items: Array<{ productColorId: string; quantity: number }> },
+    storeId: string,
+  ) {
+    if (!order.storeId) {
+      const claimed = await tx.order.updateMany({
+        where: { id: order.id, storeId: null },
+        data: { storeId },
+      });
+      if (claimed.count === 0) {
+        throw new ApiError(409, 'Another store has already confirmed this order');
+      }
+    }
+    await storeStockService.take(tx, storeId, order.items);
+  }
+
   private async reserveInventoryForItems(tx: Prisma.TransactionClient, items: CheckoutItem[]) {
     const quantities = this.aggregateItemQuantities(items);
     const colorIds = [...quantities.keys()];
@@ -3316,7 +3405,7 @@ export class OrderService {
 
       try {
         const quick = await shiprocketService.quoteQuickDelivery({
-          pickupPostalCode: env.SHIPROCKET_PICKUP_PINCODE,
+          pickupPostalCode: (await storeService.resolvePickup()).pincode,
           deliveryPostalCode: shippingAddress.postalCode?.trim() || '500001',
           pickupLatitude: pickup.latitude,
           pickupLongitude: pickup.longitude,

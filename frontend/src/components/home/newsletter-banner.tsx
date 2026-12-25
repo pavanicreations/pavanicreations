@@ -49,38 +49,38 @@ export function NewsletterBanner() {
   };
 
   return (
-    <section className="bg-ink py-10 sm:py-12" aria-label="VIP list signup">
-      <div className="mx-auto flex max-w-[90rem] flex-col items-center gap-6 px-4 sm:flex-row sm:justify-between sm:px-10">
-        <div className="flex items-start gap-4 text-white sm:max-w-lg">
-          <Gift className="mt-1 h-6 w-6 shrink-0 text-gold" strokeWidth={1.5} />
-          <div>
-            <p className="text-sm font-semibold uppercase tracking-wide">Exclusive Offers & First Access</p>
-            <p className="mt-1 text-sm text-white/80">
-              Join our VIP list with your name and mobile number and be the first to know about new
-              collections, offers &amp; more.
-            </p>
-          </div>
+    <section className="bg-gold-dark py-14 sm:py-16" aria-label="Offers signup">
+      <div className="mx-auto flex max-w-[90rem] flex-col gap-8 px-4 sm:flex-row sm:items-center sm:justify-between sm:px-10">
+        <div className="max-w-xl text-white">
+          <p className="flex items-center gap-2 text-[0.7rem] font-medium uppercase tracking-[0.22em] text-gold-light">
+            <Gift className="h-4 w-4" strokeWidth={1.5} />
+            Offers
+          </p>
+          <h2 className="mt-3 font-serif text-3xl leading-tight sm:text-4xl">
+            First look at fresh weaves
+          </h2>
+          <p className="mt-3 text-sm leading-relaxed text-white/80 sm:text-base">
+            Leave your name and mobile — we&apos;ll message early access, trunk-show dates, and
+            atelier-only offers.
+          </p>
         </div>
 
         {joined ? (
-          <div className="flex items-center gap-2 rounded-md bg-white/10 px-5 py-3 text-center text-white sm:px-6">
-            <CheckCircle2 className="h-5 w-5 shrink-0 text-gold" strokeWidth={1.5} />
-            <p className="text-sm font-medium sm:text-base">
-              Thank you for joining as a VIP member
-            </p>
+          <div className="flex items-center gap-2 border border-white/20 bg-white/10 px-5 py-4 text-white">
+            <CheckCircle2 className="h-5 w-5 shrink-0 text-gold-light" strokeWidth={1.5} />
+            <p className="text-sm font-medium sm:text-base">You&apos;re on the private list.</p>
           </div>
         ) : !open ? (
           <button
             type="button"
             onClick={() => setOpen(true)}
-            className="h-10 shrink-0 rounded-md bg-gold px-6 text-[0.65rem] font-bold tracking-[0.1em] text-charcoal transition-colors hover:bg-gold-dark sm:h-11 sm:px-8 sm:text-xs sm:tracking-[0.15em]"
+            className="h-12 shrink-0 bg-ink px-8 text-sm font-medium text-white transition-colors hover:bg-charcoal"
           >
-            <span className="sm:hidden">JOIN</span>
-            <span className="hidden sm:inline">JOIN NOW</span>
+            Join now
           </button>
         ) : (
           <form
-            className="flex w-full max-w-sm flex-col gap-2 self-center sm:max-w-md sm:self-auto sm:flex-row sm:items-stretch sm:gap-0"
+            className="flex w-full max-w-md flex-col gap-2 sm:flex-row sm:items-stretch sm:gap-0"
             onSubmit={handleSubmit}
           >
             <input
@@ -90,7 +90,7 @@ export function NewsletterBanner() {
               value={name}
               onChange={(e) => setName(e.target.value.slice(0, 100))}
               placeholder="Your name"
-              className="h-10 w-full border-0 bg-white px-3 text-xs text-charcoal outline-none ring-0 placeholder:text-xs placeholder:text-muted focus:border-0 focus:outline-none focus:ring-0 sm:h-11 sm:w-36 sm:px-4 sm:text-sm sm:placeholder:text-sm"
+              className="h-12 w-full border-0 bg-white px-4 text-sm text-charcoal outline-none placeholder:text-muted sm:w-36"
               aria-label="Your name"
               disabled={submitting}
             />
@@ -101,18 +101,17 @@ export function NewsletterBanner() {
               maxLength={10}
               value={phone}
               onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
-              placeholder="Mobile no."
-              className="h-10 w-full border-0 bg-white px-3 text-xs text-charcoal outline-none ring-0 placeholder:text-xs placeholder:text-muted focus:border-0 focus:outline-none focus:ring-0 sm:h-11 sm:w-40 sm:px-4 sm:text-sm sm:placeholder:text-sm"
+              placeholder="Mobile"
+              className="h-12 w-full border-0 bg-white px-4 text-sm text-charcoal outline-none placeholder:text-muted sm:w-40"
               aria-label="Mobile number"
               disabled={submitting}
             />
             <button
               type="submit"
               disabled={submitting}
-              className="h-10 shrink-0 rounded-md bg-gold px-4 text-[0.65rem] font-bold tracking-[0.1em] text-charcoal transition-colors hover:bg-gold-dark disabled:opacity-60 sm:h-11 sm:px-6 sm:text-xs sm:tracking-[0.15em]"
+              className="h-12 shrink-0 bg-ink px-5 text-sm font-medium text-white transition-colors hover:bg-charcoal disabled:opacity-60"
             >
-              <span className="sm:hidden">{submitting ? '...' : 'SUBMIT'}</span>
-              <span className="hidden sm:inline">{submitting ? 'JOINING...' : 'SUBMIT'}</span>
+              {submitting ? 'Saving…' : 'Save my spot'}
             </button>
           </form>
         )}

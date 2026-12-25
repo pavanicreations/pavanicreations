@@ -21,6 +21,7 @@ import { UnsavedGuard } from '@/components/admin/unsaved-guard';
 import { OrderTrackingTimeline } from '@/components/orders/order-tracking-timeline';
 import { OrderPaymentStatusNotice, shouldHideOrderTracking } from '@/components/orders/order-payment-status-notice';
 import { AdminMarkReturnSection } from '@/components/admin/admin-mark-return';
+import { OrderStoreSection } from '@/components/admin/order-store-section';
 import { hasPartialReturn } from '@/lib/order-return';
 import {
   AdminDetailAside,
@@ -627,6 +628,8 @@ export default function AdminOrderDetailPage({ params }: { params: Promise<{ id:
               </div>
             </div>
           </AdminDetailSection>
+
+          <OrderStoreSection order={order} />
 
           <AdminDetailSection title="Manage Order">
             <div className="space-y-3">

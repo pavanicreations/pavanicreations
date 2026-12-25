@@ -6,3 +6,7 @@ logs/
 
 # Locally stored uploads (user-generated images)
 uploads/
+
+# Local-only dummy seed data
+prisma/dummy-data.ts
+prisma/seed-dummy.ts

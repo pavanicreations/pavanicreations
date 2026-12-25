@@ -88,8 +88,8 @@ export function AdminPasswordSettings() {
       toast.error('Enter your current password');
       return;
     }
-    if (newPassword.length < 8) {
-      toast.error('New password must be at least 8 characters');
+    if (newPassword.length < 1) {
+      toast.error('New password is required');
       return;
     }
     if (newPassword !== confirmPassword) {
@@ -127,7 +127,7 @@ export function AdminPasswordSettings() {
           autoComplete="new-password"
           value={newPassword}
           onChange={setNewPassword}
-          hint="Minimum 8 characters"
+          hint="Choose a password you will remember"
         />
         <PasswordField
           id="confirmPassword"

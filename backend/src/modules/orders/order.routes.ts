@@ -16,7 +16,8 @@ import {
   quickQuoteSchema,
 } from './order.schema';
 import { validateBody, validateQuery, validateParams, asyncHandler } from '@/middleware/validate';
-import { authenticateAdmin, loadAdmin, authenticateCustomer, optionalCustomer, AuthenticatedRequest, CustomerAuthenticatedRequest } from '@/middleware/auth';
+import { adminStoreScope, authenticateAdmin, loadAdmin, authenticateCustomer, optionalCustomer, AuthenticatedRequest, CustomerAuthenticatedRequest } from '@/middleware/auth';
+import { orderIdFromParam, orderIdsFromBody, requireOrdersInStore } from '@/modules/stores/store.middleware';
 import { sendSuccess } from '@/shared/api-response';
 import { idParamSchema } from '@/modules/auth/auth.schema';
 import { paramString } from '@/utils/params';
@@ -163,7 +164,7 @@ router.get(
   loadAdmin,
   validateQuery(orderQuerySchema),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
-    const result = await orderService.findAll(req.query as Record<string, string>);
+    const result = await orderService.findAll(req.query as Record<string, string>, adminStoreScope(req));
     sendSuccess(res, result.orders, 'Orders fetched', 200, result.meta);
   }),
 );
@@ -184,11 +185,13 @@ router.post(
   authenticateAdmin,
   loadAdmin,
   validateBody(bulkUpdateOrderStatusSchema),
+  requireOrdersInStore(orderIdsFromBody),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const result = await orderService.bulkUpdateStatus(
       req.body.orderIds,
       req.body.status,
       req.body.notes,
+      adminStoreScope(req),
     );
     sendSuccess(res, result, 'Bulk status update completed');
   }),
@@ -199,6 +202,7 @@ router.post(
   authenticateAdmin,
   loadAdmin,
   validateBody(bulkFetchOrdersSchema),
+  requireOrdersInStore(orderIdsFromBody),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const orders = await orderService.findByIdsForPrint(req.body.orderIds);
     sendSuccess(res, orders, 'Orders fetched');
@@ -210,6 +214,7 @@ router.get(
   authenticateAdmin,
   loadAdmin,
   validateParams(idParamSchema),
+  requireOrdersInStore(orderIdFromParam('id')),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const order = await orderService.findById(paramString(req.params.id));
     sendSuccess(res, order, 'Order fetched');
@@ -221,9 +226,15 @@ router.patch(
   authenticateAdmin,
   loadAdmin,
   validateParams(idParamSchema),
+  requireOrdersInStore(orderIdFromParam('id')),
   validateBody(updateOrderStatusSchema),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
-    const order = await orderService.updateStatus(paramString(req.params.id), req.body.status, req.body.notes);
+    const order = await orderService.updateStatus(
+      paramString(req.params.id),
+      req.body.status,
+      req.body.notes,
+      adminStoreScope(req),
+    );
     sendSuccess(res, order, 'Order status updated');
   }),
 );
@@ -233,9 +244,14 @@ router.patch(
   authenticateAdmin,
   loadAdmin,
   validateParams(idParamSchema),
+  requireOrdersInStore(orderIdFromParam('id')),
   validateBody(updateOrderDetailsSchema),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
-    const order = await orderService.updateOrderDetails(paramString(req.params.id), req.body);
+    const order = await orderService.updateOrderDetails(
+      paramString(req.params.id),
+      req.body,
+      adminStoreScope(req),
+    );
     sendSuccess(res, order, 'Order updated');
   }),
 );

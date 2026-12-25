@@ -28,6 +28,12 @@ import type {
   CourierPartnerTab,
   ReturnRequest,
   RefundEligibleOrder,
+  StoreBranch,
+  StoreBranchDetail,
+  StoreManager,
+  ShiprocketPickupLocation,
+  StoreStockItem,
+  StoreWithStock,
 } from "@/types";
 
 export const adminAuthService = {
@@ -41,6 +47,42 @@ export const adminAuthService = {
     apiPost<{ emailSent: boolean; email: string }>("/auth/change-password", data),
   logout: () => apiPost("/auth/logout"),
   me: () => apiGet<{ admin: Admin }>("/auth/me"),
+};
+
+export const adminStoreService = {
+  /** Stores visible to the current admin (a store manager gets only their own). */
+  mine: () => apiGet<StoreBranch[]>("/stores/mine"),
+  list: (includeInactive = true) =>
+    apiGet<StoreBranch[]>("/stores", includeInactive ? { includeInactive: "true" } : undefined),
+  getById: (id: string) => apiGet<StoreBranchDetail>(`/stores/${id}`),
+  create: (data: Record<string, unknown>) => apiPost<StoreBranch>("/stores", data),
+  update: (id: string, data: Record<string, unknown>) =>
+    apiPatch<StoreBranch>(`/stores/${id}`, data),
+  setDefault: (id: string) => apiPost<StoreBranch>(`/stores/${id}/default`),
+  shiprocketPickups: () => apiGet<ShiprocketPickupLocation[]>("/stores/shiprocket-pickups"),
+  syncShiprocket: (id: string) => apiPost<StoreBranch>(`/stores/${id}/shiprocket-sync`),
+  delete: (id: string) => apiDelete(`/stores/${id}`),
+  createManager: (storeId: string, data: { name: string; email: string; password: string }) =>
+    apiPost<StoreManager>(`/stores/${storeId}/managers`, data),
+  updateManager: (
+    storeId: string,
+    managerId: string,
+    data: { name?: string; password?: string; isActive?: boolean },
+  ) => apiPatch<StoreManager>(`/stores/${storeId}/managers/${managerId}`, data),
+  deleteManager: (storeId: string, managerId: string) =>
+    apiDelete(`/stores/${storeId}/managers/${managerId}`),
+  /** Store managers always get their own store; admins pass `storeId`. */
+  stock: (params: Record<string, string>, signal?: AbortSignal) =>
+    apiGetPaginated<StoreStockItem[]>("/stores/stock", params, { signal }),
+  setStock: (data: { storeId?: string; productColorId: string; quantity: number }) =>
+    apiPatch("/stores/stock", data),
+  storesWithStockForOrder: (orderId: string) =>
+    apiGet<StoreWithStock[]>(`/stores/for-order/${orderId}`),
+  assignOrder: (orderId: string, storeId: string) =>
+    apiPost<{ orderId: string; storeId: string; storeName: string }>("/stores/assign-order", {
+      orderId,
+      storeId,
+    }),
 };
 
 export const adminDashboardService = {

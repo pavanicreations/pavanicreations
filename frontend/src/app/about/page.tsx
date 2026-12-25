@@ -6,22 +6,30 @@ export const metadata: Metadata = { title: 'About Us' };
 export default function AboutPage() {
   return (
     <>
-      <div className="mx-auto max-w-3xl px-4 py-16 sm:px-6 lg:px-8">
-        <h1 className="font-serif text-4xl text-charcoal text-center">About Pavani Creations</h1>
-        <div className="mt-10 space-y-6 text-brown-light leading-relaxed">
-          <p>
-            Pavani Creations is a celebration of India&apos;s rich textile heritage. For generations, we have been
-            curating the finest handcrafted sarees from master weavers across the country — from the
-            opulent Banarasi silks of Varanasi to the vibrant Kanjivarams of Tamil Nadu.
+      <div className="border-b border-gold/15 bg-ivory">
+        <div className="mx-auto max-w-3xl px-4 py-16 sm:px-6 lg:px-8 lg:py-24">
+          <p className="text-[0.7rem] font-medium uppercase tracking-[0.24em] text-gold-dark">
+            About Us
           </p>
-          <p>
-            Every saree in our collection tells a story of tradition, craftsmanship, and timeless elegance.
-            We work directly with artisan communities, ensuring fair practices and preserving ancient weaving techniques.
-          </p>
-          <p>
-            Our mission is to bring the luxury of authentic Indian sarees to discerning women who appreciate
-            quality, heritage, and understated elegance.
-          </p>
+          <h1 className="mt-3 font-serif text-4xl leading-tight text-charcoal sm:text-5xl">
+            Pavani Creations is a Hyderabad atelier for handwoven sarees
+          </h1>
+          <div className="mt-10 space-y-6 text-base leading-relaxed text-muted">
+            <p>
+              We started with a simple rule: only keep what we would drape on ourselves. That means
+              fewer SKUs, slower buying trips, and more time spent with weavers who still work the
+              loom by hand.
+            </p>
+            <p>
+              Banarasi silks, Kanjivaram depth, soft cottons for everyday wear — each piece is
+              checked for fall, finish, and feel before it reaches our floor. We are not a
+              marketplace; we are a curated room.
+            </p>
+            <p>
+              When you shop with us, you get personal guidance on occasion, fabric care, and
+              styling — whether you visit in Hyderabad or order from afar.
+            </p>
+          </div>
         </div>
       </div>
       <Footer />

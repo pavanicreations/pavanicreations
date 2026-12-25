@@ -2,9 +2,9 @@
 
 @theme inline {
   /* Brand palette: gold + white (primary), black (accent) */
-  --color-cream: #ffffff;
-  --color-ivory: #fffdf8;
-  --color-beige: #f6efdd;
+  --color-cream: #fbfaf7;
+  --color-ivory: #f7f3ea;
+  --color-beige: #efe6d4;
   --color-ink: #111111;
   --color-ink-dark: #000000;
   --color-ink-light: #2b2b2b;
@@ -16,8 +16,8 @@
   --color-muted: #6b6b6b;
   --color-background: var(--color-cream);
   --color-foreground: var(--color-charcoal);
-  --font-serif: var(--font-playfair);
-  --font-sans: var(--font-poppins);
+  --font-serif: var(--font-cormorant);
+  --font-sans: var(--font-outfit);
 }
 
 * {
@@ -26,7 +26,6 @@
 
 html {
   scroll-behavior: smooth;
-  /* Keep site type size stable — don't follow device/browser font scaling */
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
   overflow-x: hidden;
@@ -34,10 +33,11 @@ html {
 }
 
 body {
-  background-color: #ffffff;
+  background-color: var(--color-cream);
   color: var(--color-charcoal);
-  /* Brand fonts only — avoid system-ui (looks different per device) */
-  font-family: var(--font-poppins), Arial, Helvetica, sans-serif;
+  font-family: var(--font-outfit), Arial, Helvetica, sans-serif;
+  font-weight: 400;
+  letter-spacing: 0.01em;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   overflow-x: hidden;
@@ -45,16 +45,15 @@ body {
 }
 
 h1, h2, h3, h4, h5, h6 {
-  font-family: var(--font-playfair), Georgia, serif;
+  font-family: var(--font-cormorant), Georgia, serif;
   font-weight: 500;
-  letter-spacing: 0.04em;
+  letter-spacing: -0.01em;
 }
 
 .font-telugu {
   font-family: var(--font-telugu), "Noto Sans Telugu", "Gautami", "NTR", sans-serif;
 }
 
-/* Forms/buttons often fall back to the device UI font unless forced */
 button,
 input,
 textarea,
@@ -69,26 +68,31 @@ optgroup {
   color: #111;
 }
 
-/* Mandala / rangoli decorative pattern */
+/* Soft linen grain instead of mandala stars */
 .pattern-mandala {
-  background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23c5a059' fill-opacity='0.06'%3E%3Cpath d='M30 0l4 8 8 2-6 6 2 8-8-4-8 4 2-8-6-6 8-2z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+  background-image:
+    linear-gradient(135deg, rgba(197, 160, 89, 0.035) 25%, transparent 25%),
+    linear-gradient(225deg, rgba(197, 160, 89, 0.035) 25%, transparent 25%),
+    linear-gradient(45deg, rgba(197, 160, 89, 0.035) 25%, transparent 25%),
+    linear-gradient(315deg, rgba(197, 160, 89, 0.035) 25%, transparent 25%);
+  background-size: 18px 18px;
+  background-position: 0 0, 9px 0, 9px -9px, 0 9px;
 }
 
 .luxury-card {
   background: #fff;
-  border: 1px solid rgba(197, 160, 89, 0.25);
-  border-radius: 0.25rem;
-  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  border-bottom: 1px solid rgba(138, 100, 20, 0.18);
+  border-radius: 0;
+  transition: border-color 0.35s ease, transform 0.35s ease;
 }
 
 .luxury-card:hover {
-  border-color: rgba(197, 160, 89, 0.6);
-  box-shadow: 0 0.5rem 1.5rem rgba(197, 160, 89, 0.18);
+  border-color: rgba(138, 100, 20, 0.55);
 }
 
 @media (hover: hover) {
   .luxury-card:hover {
-    transform: translateY(-0.2rem);
+    transform: translateY(-0.15rem);
   }
 }
 
@@ -103,16 +107,16 @@ optgroup {
   content: '';
   flex: 1;
   height: 1px;
-  background: linear-gradient(90deg, transparent, var(--color-gold), transparent);
+  background: linear-gradient(90deg, transparent, var(--color-gold-dark), transparent);
 }
 
 @keyframes fadeInUp {
-  from { opacity: 0; transform: translateY(1.5rem); }
+  from { opacity: 0; transform: translateY(1.25rem); }
   to { opacity: 1; transform: translateY(0); }
 }
 
 .animate-fade-in-up {
-  animation: fadeInUp 0.6s ease-out forwards;
+  animation: fadeInUp 0.7s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 @keyframes shimmer {
@@ -125,13 +129,21 @@ optgroup {
   100% { transform: translateX(400%); }
 }
 
+@keyframes softRise {
+  from { opacity: 0; transform: translateY(0.75rem) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.animate-soft-rise {
+  animation: softRise 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 .skeleton {
   background: linear-gradient(90deg, var(--color-beige) 25%, var(--color-cream) 50%, var(--color-beige) 75%);
   background-size: 200% 100%;
   animation: shimmer 1.5s infinite;
 }
 
-/* Announcement bar auto-scroll marquee */
 .announcement-marquee-container {
   overflow: hidden;
   width: 100%;
@@ -140,7 +152,7 @@ optgroup {
 .announcement-marquee-content {
   display: flex;
   width: max-content;
-  animation: marquee-scroll 25s linear infinite;
+  animation: marquee-scroll 28s linear infinite;
 }
 
 @keyframes marquee-scroll {

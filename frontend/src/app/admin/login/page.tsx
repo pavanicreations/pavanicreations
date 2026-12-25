@@ -14,7 +14,7 @@ import { reconnectRealtimeSocket } from '@/lib/socket-client';
 
 const loginSchema = z.object({
   email: z.string().email(),
-  password: z.string().min(8),
+  password: z.string().min(1, 'Password is required'),
 });
 
 type LoginForm = z.infer<typeof loginSchema>;
@@ -31,7 +31,7 @@ export default function AdminLoginPage() {
   const onSubmit = async (data: LoginForm) => {
     setIsLoading(true);
     try {
-      await adminAuthService.login(data.email, data.password);
+      await adminAuthService.login(data.email.trim().toLowerCase(), data.password);
       reconnectRealtimeSocket();
       toast.success('Welcome back!');
       router.push('/admin');
@@ -74,7 +74,7 @@ export default function AdminLoginPage() {
               id="email"
               type="email"
               {...register('email')}
-              placeholder="admin@pavanicreations.com"
+              placeholder="admin@gmail.com"
               className="mt-1.5 h-11 w-full rounded-lg border border-beige bg-ivory px-4 text-sm focus:border-gold focus:outline-none focus:ring-2 focus:ring-gold/10 transition-all"
             />
             {errors.email && <p className="mt-1 text-xs text-red-600">{errors.email.message as string}</p>}

@@ -93,21 +93,80 @@ model Admin {
   email        String    @unique
   passwordHash String    @map("password_hash")
   name         String
+  /// super_admin | admin (full access) | store_manager (own store only)
   role         String    @default("admin")
+  storeId      String?   @map("store_id") @db.Uuid
   isActive     Boolean   @default(true) @map("is_active")
   lastLoginAt  DateTime? @map("last_login_at")
   createdAt    DateTime  @default(now()) @map("created_at")
   updatedAt    DateTime  @updatedAt @map("updated_at")
   deletedAt    DateTime? @map("deleted_at")
 
+  store                   Store?                   @relation(fields: [storeId], references: [id], onDelete: SetNull)
   activityLogs            ActivityLog[]
   adminOrders             Order[]                  @relation("AdminCreatedOrders")
   marketingCampaigns      MarketingCampaign[]
   emailMarketingCampaigns EmailMarketingCampaign[]
 
   @@index([email])
+  @@index([storeId])
   @@index([deletedAt])
   @@map("admins")
+}
+
+// ─── Store (physical branch / pickup point) ───────────────────────────────────
+
+model Store {
+  id                       String    @id @default(uuid()) @db.Uuid
+  name                     String
+  code                     String    @unique
+  /// Pickup location nickname as registered in Shiprocket (created from admin via API)
+  shiprocketPickupLocation String    @map("shiprocket_pickup_location")
+  shiprocketPickupId       Int?      @map("shiprocket_pickup_id")
+  shiprocketSyncedAt       DateTime? @map("shiprocket_synced_at")
+  shiprocketSyncError      String?   @map("shiprocket_sync_error")
+  addressLine1             String    @map("address_line1")
+  addressLine2             String?   @map("address_line2")
+  city                     String
+  state                    String
+  pincode                  String
+  country                  String    @default("India")
+  phone                    String?
+  email                    String?
+  latitude                 Decimal?  @db.Decimal(10, 7)
+  longitude                Decimal?  @db.Decimal(10, 7)
+  isDefault                Boolean   @default(false) @map("is_default")
+  isActive                 Boolean   @default(true) @map("is_active")
+  createdAt                DateTime  @default(now()) @map("created_at")
+  updatedAt                DateTime  @updatedAt @map("updated_at")
+  deletedAt                DateTime? @map("deleted_at")
+
+  admins    Admin[]
+  orders    Order[]
+  inventory StoreInventory[]
+
+  @@index([isActive, deletedAt])
+  @@map("stores")
+}
+
+/// Stock held at a non-default store. The default store's stock is the website total
+/// (`inventory.quantity`) minus every row here, so it never has rows of its own.
+model StoreInventory {
+  id             String   @id @default(uuid()) @db.Uuid
+  storeId        String   @map("store_id") @db.Uuid
+  productId      String   @map("product_id") @db.Uuid
+  productColorId String   @map("product_color_id") @db.Uuid
+  quantity       Int      @default(0)
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  store        Store        @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  product      Product      @relation(fields: [productId], references: [id], onDelete: Cascade)
+  productColor ProductColor @relation(fields: [productColorId], references: [id], onDelete: Cascade)
+
+  @@unique([storeId, productColorId])
+  @@index([productColorId])
+  @@map("store_inventory")
 }
 
 // ─── Category ────────────────────────────────────────────────────────────────
@@ -137,42 +196,43 @@ model Category {
 // ─── Product ─────────────────────────────────────────────────────────────────
 
 model Product {
-  id            String    @id @default(uuid()) @db.Uuid
-  name          String
-  slug          String    @unique
-  sku           String    @unique
-  categoryId    String    @map("category_id") @db.Uuid
-  description   String    @db.Text
-  productDetails String?  @map("product_details") @db.Text
-  fabric        String?
-  care          String?   @db.Text
-  shippingInfo  String?   @map("shipping_info") @db.Text
-  returnPolicy  String?   @map("return_policy") @db.Text
-  price         Decimal   @db.Decimal(10, 2)
-  mrp           Decimal   @db.Decimal(10, 2)
-  discount      Decimal   @default(0) @db.Decimal(5, 2)
-  weight        Decimal?  @db.Decimal(8, 3)
-  length        Decimal?  @db.Decimal(8, 2)
-  width         Decimal?  @db.Decimal(8, 2)
-  height        Decimal?  @db.Decimal(8, 2)
-  tags          String[]  @default([])
-  seoTitle      String?   @map("seo_title")
-  seoDesc       String?   @map("seo_desc")
-  seoKeywords   String[]  @default([]) @map("seo_keywords")
-  soldCount     Int       @default(0) @map("sold_count")
-  baseSoldCount Int       @default(0) @map("base_sold_count")
-  isActive      Boolean   @default(true) @map("is_active")
-  isComingSoon  Boolean   @default(false) @map("is_coming_soon")
-  isFeatured    Boolean   @default(false) @map("is_featured")
-  createdAt     DateTime  @default(now()) @map("created_at")
-  updatedAt     DateTime  @updatedAt @map("updated_at")
-  deletedAt     DateTime? @map("deleted_at")
+  id             String    @id @default(uuid()) @db.Uuid
+  name           String
+  slug           String    @unique
+  sku            String    @unique
+  categoryId     String    @map("category_id") @db.Uuid
+  description    String    @db.Text
+  productDetails String?   @map("product_details") @db.Text
+  fabric         String?
+  care           String?   @db.Text
+  shippingInfo   String?   @map("shipping_info") @db.Text
+  returnPolicy   String?   @map("return_policy") @db.Text
+  price          Decimal   @db.Decimal(10, 2)
+  mrp            Decimal   @db.Decimal(10, 2)
+  discount       Decimal   @default(0) @db.Decimal(5, 2)
+  weight         Decimal?  @db.Decimal(8, 3)
+  length         Decimal?  @db.Decimal(8, 2)
+  width          Decimal?  @db.Decimal(8, 2)
+  height         Decimal?  @db.Decimal(8, 2)
+  tags           String[]  @default([])
+  seoTitle       String?   @map("seo_title")
+  seoDesc        String?   @map("seo_desc")
+  seoKeywords    String[]  @default([]) @map("seo_keywords")
+  soldCount      Int       @default(0) @map("sold_count")
+  baseSoldCount  Int       @default(0) @map("base_sold_count")
+  isActive       Boolean   @default(true) @map("is_active")
+  isComingSoon   Boolean   @default(false) @map("is_coming_soon")
+  isFeatured     Boolean   @default(false) @map("is_featured")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+  deletedAt      DateTime? @map("deleted_at")
 
-  category   Category         @relation(fields: [categoryId], references: [id])
-  colors     ProductColor[]
-  inventory  Inventory[]
-  orderItems OrderItem[]
-  reviews    CustomerReview[]
+  category      Category         @relation(fields: [categoryId], references: [id])
+  colors        ProductColor[]
+  inventory     Inventory[]
+  storeStock    StoreInventory[]
+  orderItems    OrderItem[]
+  reviews       CustomerReview[]
   showcaseItems ShowcaseItem[]
 
   @@index([slug])
@@ -200,9 +260,10 @@ model ProductColor {
   updatedAt         DateTime  @updatedAt @map("updated_at")
   deletedAt         DateTime? @map("deleted_at")
 
-  product    Product        @relation(fields: [productId], references: [id], onDelete: Cascade)
+  product    Product          @relation(fields: [productId], references: [id], onDelete: Cascade)
   images     ProductImage[]
   inventory  Inventory[]
+  storeStock StoreInventory[]
   orderItems OrderItem[]
 
   showcaseItems ShowcaseItem[]
@@ -335,6 +396,7 @@ model Order {
   isAdminOrder      Boolean     @default(false) @map("is_admin_order")
   createdByAdminId  String?     @map("created_by_admin_id") @db.Uuid
   customerId        String?     @map("customer_id") @db.Uuid
+  storeId           String?     @map("store_id") @db.Uuid
   invoiceUrl        String?     @map("invoice_url")
   refundDeduction   Decimal?    @default(0) @map("refund_deduction") @db.Decimal(10, 2)
   refundAmount      Decimal?    @map("refund_amount") @db.Decimal(10, 2)
@@ -351,6 +413,7 @@ model Order {
   refundCouponsFrom Coupon[]          @relation("OrderRefundCouponSource")
   createdByAdmin    Admin?            @relation("AdminCreatedOrders", fields: [createdByAdminId], references: [id])
   customer          Customer?         @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  store             Store?            @relation(fields: [storeId], references: [id], onDelete: SetNull)
   items             OrderItem[]
   payments          Payment[]
   shipping          Shipping?
@@ -363,6 +426,7 @@ model Order {
   @@index([customerPhone])
   @@index([customerEmail])
   @@index([customerId])
+  @@index([storeId, deletedAt, status])
   @@index([status])
   @@index([createdAt])
   @@index([deletedAt])
@@ -442,7 +506,9 @@ model Shipping {
   trackingUrl          String?        @map("tracking_url")
   labelUrl             String?        @map("label_url")
   manifestUrl          String?        @map("manifest_url")
-  /** Hyper-Local Instant — 4-digit OTPs for rider app verification */
+  /**
+   * Hyper-Local Instant — 4-digit OTPs for rider app verification
+   */
   pickupOtp            String?        @map("pickup_otp") @db.VarChar(4)
   dropOtp              String?        @map("drop_otp") @db.VarChar(4)
   rtoOtp               String?        @map("rto_otp") @db.VarChar(4)
@@ -507,27 +573,27 @@ model TrackingHistory {
 // ─── Return Request ────────────────────────────────────────────────────────────
 
 model ReturnRequest {
-  id                 String              @id @default(uuid()) @db.Uuid
-  orderId            String              @map("order_id") @db.Uuid
-  customerPhone      String              @map("customer_phone")
-  reason             String              @db.Text
-  phonePeNumber      String?             @map("phone_pe_number")
-  phonePeAccountName String?             @map("phone_pe_account_name")
-  status             ReturnRequestStatus @default(REQUESTED)
-  adminNotes         String?             @map("admin_notes") @db.Text
-  acceptedAt         DateTime?           @map("accepted_at")
-  rejectedAt         DateTime?           @map("rejected_at")
-  pickedUpAt         DateTime?           @map("picked_up_at")
-  pickupCancelledAt  DateTime?           @map("pickup_cancelled_at")
-  returnedAt         DateTime?           @map("returned_at")
-  shiprocketReturnOrderId    String?     @map("shiprocket_return_order_id")
-  shiprocketReturnShipmentId String?     @map("shiprocket_return_shipment_id")
-  reverseAwbCode               String?     @map("reverse_awb_code")
-  reverseTrackingUrl           String?     @map("reverse_tracking_url")
-  refundCouponId     String?             @map("refund_coupon_id") @db.Uuid
-  refundCouponCode   String?             @map("refund_coupon_code")
-  createdAt          DateTime            @default(now()) @map("created_at")
-  updatedAt          DateTime            @updatedAt @map("updated_at")
+  id                         String              @id @default(uuid()) @db.Uuid
+  orderId                    String              @map("order_id") @db.Uuid
+  customerPhone              String              @map("customer_phone")
+  reason                     String              @db.Text
+  phonePeNumber              String?             @map("phone_pe_number")
+  phonePeAccountName         String?             @map("phone_pe_account_name")
+  status                     ReturnRequestStatus @default(REQUESTED)
+  adminNotes                 String?             @map("admin_notes") @db.Text
+  acceptedAt                 DateTime?           @map("accepted_at")
+  rejectedAt                 DateTime?           @map("rejected_at")
+  pickedUpAt                 DateTime?           @map("picked_up_at")
+  pickupCancelledAt          DateTime?           @map("pickup_cancelled_at")
+  returnedAt                 DateTime?           @map("returned_at")
+  shiprocketReturnOrderId    String?             @map("shiprocket_return_order_id")
+  shiprocketReturnShipmentId String?             @map("shiprocket_return_shipment_id")
+  reverseAwbCode             String?             @map("reverse_awb_code")
+  reverseTrackingUrl         String?             @map("reverse_tracking_url")
+  refundCouponId             String?             @map("refund_coupon_id") @db.Uuid
+  refundCouponCode           String?             @map("refund_coupon_code")
+  createdAt                  DateTime            @default(now()) @map("created_at")
+  updatedAt                  DateTime            @updatedAt @map("updated_at")
 
   order           Order                          @relation(fields: [orderId], references: [id], onDelete: Cascade)
   refundCoupon    Coupon?                        @relation(fields: [refundCouponId], references: [id])

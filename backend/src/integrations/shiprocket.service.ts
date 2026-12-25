@@ -41,6 +41,8 @@ interface ShiprocketOrderPayload {
 
 interface ShiprocketRateQuotePayload {
   deliveryPostalCode: string;
+  /** Origin pincode of the fulfilling store; defaults to SHIPROCKET_PICKUP_PINCODE. */
+  pickupPostalCode?: string;
   weightKg: number;
   declaredValue: number;
   /** ISO Alpha-2 country code for international (Shiprocket X) quotes */
@@ -48,6 +50,39 @@ interface ShiprocketRateQuotePayload {
   lengthCm?: number;
   breadthCm?: number;
   heightCm?: number;
+}
+
+export interface ShiprocketPickupInput {
+  pickupLocation: string;
+  name: string;
+  email: string;
+  phone: string;
+  address: string;
+  address2?: string;
+  city: string;
+  state: string;
+  country?: string;
+  pinCode: string;
+  latitude?: number | null;
+  longitude?: number | null;
+  hyperlocal?: boolean;
+}
+
+export interface ShiprocketPickupLocation {
+  id: number;
+  pickupLocation: string;
+  name: string;
+  email: string;
+  phone: string;
+  address: string;
+  address2: string;
+  city: string;
+  state: string;
+  country: string;
+  pinCode: string;
+  phoneVerified: boolean;
+  latitude: number | null;
+  longitude: number | null;
 }
 
 export interface ShiprocketCourierOption {
@@ -376,7 +411,7 @@ export class ShiprocketService {
       const response = await this.client.get('/courier/serviceability/', {
         headers,
         params: {
-          pickup_postcode: env.SHIPROCKET_PICKUP_PINCODE,
+          pickup_postcode: payload.pickupPostalCode || env.SHIPROCKET_PICKUP_PINCODE,
           delivery_postcode: payload.deliveryPostalCode,
           cod: 0,
           weight: Number(payload.weightKg.toFixed(3)),
@@ -709,7 +744,9 @@ export class ShiprocketService {
     payload: ShiprocketRateQuotePayload,
   ): Array<Record<string, string | number>> {
     const countryCode = (payload.deliveryCountryCode || '').trim().toUpperCase();
-    const pickupPostcode = String(env.SHIPROCKET_PICKUP_PINCODE || '500035').trim();
+    const pickupPostcode = String(
+      payload.pickupPostalCode || env.SHIPROCKET_PICKUP_PINCODE || '500035',
+    ).trim();
     const weightKg = Math.max(0.5, Number(payload.weightKg) || 0.5);
     const postal = payload.deliveryPostalCode?.trim()
       ? this.normalizeInternationalPostal(countryCode, payload.deliveryPostalCode)
@@ -937,7 +974,7 @@ export class ShiprocketService {
       const response = await this.client.get('/courier/serviceability/', {
         headers,
         params: {
-          pickup_postcode: env.SHIPROCKET_PICKUP_PINCODE,
+          pickup_postcode: payload.pickupPostalCode || env.SHIPROCKET_PICKUP_PINCODE,
           delivery_postcode: payload.deliveryPostalCode,
           cod: 0,
           weight: Number(payload.weightKg.toFixed(3)),
@@ -1323,53 +1360,87 @@ export class ShiprocketService {
   }
 
   /**
-   * Register / update a hyperlocal pickup location.
+   * Register a pickup address. Shiprocket has no API to edit one, so changed addresses
+   * must be registered under a new nickname.
    * POST /v1/external/settings/company/addpickup
    */
-  async addHyperlocalPickup(payload: {
-    pickupLocation: string;
-    name: string;
-    email: string;
-    phone: string;
-    address: string;
-    address2?: string;
-    city: string;
-    state: string;
-    country?: string;
-    pinCode: string;
-    latitude: number;
-    longitude: number;
-  }): Promise<Record<string, unknown>> {
+  async addPickupLocation(payload: ShiprocketPickupInput): Promise<{ pickupId: number | null; raw: Record<string, unknown> }> {
     try {
       const headers = await this.getAuthHeaders();
-      const response = await this.client.post(
-        '/settings/company/addpickup',
-        {
-          pickup_location: payload.pickupLocation,
-          name: payload.name,
-          email: payload.email,
-          phone: payload.phone,
-          address: payload.address,
-          address_2: payload.address2 || '',
-          city: payload.city,
-          state: payload.state,
-          country: payload.country || 'India',
-          pin_code: payload.pinCode,
-          lat: String(payload.latitude),
-          long: String(payload.longitude),
-          is_hyperlocal: 1,
-        },
-        { headers },
-      );
-      return response.data as Record<string, unknown>;
+      const body: Record<string, unknown> = {
+        pickup_location: payload.pickupLocation,
+        name: payload.name,
+        email: payload.email,
+        phone: payload.phone,
+        address: payload.address,
+        address_2: payload.address2 || '',
+        city: payload.city,
+        state: payload.state,
+        country: payload.country || 'India',
+        pin_code: payload.pinCode,
+      };
+      if (payload.latitude != null && payload.longitude != null) {
+        body.lat = String(payload.latitude);
+        body.long = String(payload.longitude);
+      }
+      if (payload.hyperlocal) body.is_hyperlocal = 1;
+
+      const response = await this.client.post('/settings/company/addpickup', body, { headers });
+      const raw = response.data as Record<string, unknown>;
+      const address = raw.address as Record<string, unknown> | undefined;
+      const idRaw = Number(raw.pickup_id ?? address?.id);
+      return { pickupId: Number.isFinite(idRaw) && idRaw > 0 ? idRaw : null, raw };
     } catch (error) {
-      logger.error('Shiprocket add hyperlocal pickup failed', {
+      if (error instanceof ApiError) throw error;
+      logger.error('Shiprocket add pickup failed', {
+        pickupLocation: payload.pickupLocation,
         error: axios.isAxiosError(error) ? error.response?.data : error,
       });
-      throw new ApiError(
-        502,
-        extractShiprocketMessage(error, 'Failed to add Shiprocket hyperlocal pickup location'),
-      );
+      throw new ApiError(502, extractShiprocketMessage(error, 'Failed to add Shiprocket pickup location'));
+    }
+  }
+
+  async addHyperlocalPickup(
+    payload: Omit<ShiprocketPickupInput, 'hyperlocal' | 'latitude' | 'longitude'> & {
+      latitude: number;
+      longitude: number;
+    },
+  ): Promise<Record<string, unknown>> {
+    const { raw } = await this.addPickupLocation({ ...payload, hyperlocal: true });
+    return raw;
+  }
+
+  /** GET /v1/external/settings/company/pickup */
+  async listPickupLocations(): Promise<ShiprocketPickupLocation[]> {
+    try {
+      const headers = await this.getAuthHeaders();
+      const response = await this.client.get('/settings/company/pickup', { headers });
+      const rows =
+        (response.data as { data?: { shipping_address?: Array<Record<string, unknown>> } }).data
+          ?.shipping_address ?? [];
+      const text = (v: unknown) => (v == null ? '' : String(v).trim());
+      return rows.map((row) => ({
+        id: Number(row.id) || 0,
+        pickupLocation: text(row.pickup_location),
+        name: text(row.name),
+        email: text(row.email),
+        phone: text(row.phone),
+        address: text(row.address),
+        address2: text(row.address_2),
+        city: text(row.city),
+        state: text(row.state),
+        country: text(row.country) || 'India',
+        pinCode: text(row.pin_code),
+        phoneVerified: Number(row.phone_verified) === 1,
+        latitude: Number(row.lat) || null,
+        longitude: Number(row.long) || null,
+      }));
+    } catch (error) {
+      if (error instanceof ApiError) throw error;
+      logger.error('Shiprocket list pickups failed', {
+        error: axios.isAxiosError(error) ? error.response?.data : error,
+      });
+      throw new ApiError(502, extractShiprocketMessage(error, 'Failed to load Shiprocket pickup locations'));
     }
   }
 

@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { ArrowRight } from 'lucide-react';
+import { ArrowUpRight } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { HeroSection } from '@/components/home/hero-section';
 import { HeroImagePreload } from '@/components/home/hero-image-preload';
@@ -77,20 +77,45 @@ export function HomePageClient({ initialHome }: HomePageClientProps) {
       <ProductRoutesPrefetch slugs={products.slice(0, 24).map((p) => p.slug)} />
       <TrustBar />
 
-      <section className="py-16 sm:py-20" aria-labelledby="collections-heading">
+      <section
+        className="relative overflow-hidden bg-gradient-to-b from-cream via-ivory to-cream py-20 sm:py-28"
+        aria-labelledby="collections-heading"
+      >
+        <div
+          className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-gold/50 to-transparent"
+          aria-hidden
+        />
         <div className="mx-auto max-w-[90rem] px-4 sm:px-6 lg:px-10">
-          <SectionHeading title="SHOP BY COLLECTION" />
-          <div className="mt-10 -mx-4 overflow-x-auto overscroll-x-contain px-4 pb-2 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden sm:-mx-6 sm:px-6 lg:-mx-10 lg:px-10">
-            <div className="flex w-max gap-3 sm:gap-4 lg:gap-5">
-              {categories.slice(0, 100).map((category) => (
-                <div
-                  key={category.id}
-                  className="w-[46vw] max-w-[12.8rem] shrink-0 sm:w-[13.2rem] lg:w-[15.4rem]"
-                >
-                  <CategoryCard category={category} />
-                </div>
-              ))}
+          <div className="mx-auto max-w-2xl text-center">
+            <p className="text-[0.7rem] font-semibold uppercase tracking-[0.32em] text-gold-dark">Collections</p>
+            <h2 id="collections-heading" className="mt-3 font-serif text-4xl leading-tight text-charcoal sm:text-5xl">
+              Shop by Collection
+            </h2>
+            <div className="mx-auto mt-5 flex items-center justify-center gap-3" aria-hidden>
+              <span className="h-px w-12 bg-gradient-to-r from-transparent to-gold sm:w-20" />
+              <span className="h-2 w-2 rotate-45 border border-gold" />
+              <span className="h-px w-12 bg-gradient-to-l from-transparent to-gold sm:w-20" />
             </div>
+            <p className="mt-5 text-sm leading-relaxed text-muted sm:text-base">
+              Silk, handloom, and festive drapes — arranged the way we style them in store.
+            </p>
+          </div>
+
+          <div className="mx-auto mt-12 grid max-w-[84rem] grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-5 lg:gap-5">
+            {categories.slice(0, 5).map((category, index) => (
+              <CategoryCard key={category.id} category={category} index={index + 1} />
+            ))}
+          </div>
+
+          <div className="mt-12 flex justify-center">
+            <Link
+              href="/collections"
+              prefetch
+              className="group inline-flex items-center gap-2 border border-ink px-7 py-3 text-xs font-semibold uppercase tracking-[0.2em] text-ink transition-colors duration-300 hover:bg-ink hover:text-white"
+            >
+              View all collections
+              <ArrowUpRight className="h-4 w-4 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+            </Link>
           </div>
         </div>
       </section>
@@ -98,12 +123,16 @@ export function HomePageClient({ initialHome }: HomePageClientProps) {
       {showcaseItems.length > 0 ? (
         <section
           id="showcase"
-          className="scroll-mt-28 py-12 sm:scroll-mt-32 sm:py-16"
+          className="scroll-mt-28 border-y border-gold/15 bg-ivory py-16 sm:scroll-mt-32 sm:py-20"
           aria-labelledby="showcase-heading"
         >
           <div className="mx-auto max-w-[90rem] px-4 sm:px-6 lg:px-10">
-            <SectionHeading title="PAVANI SHOWCASE" />
-            <div className="mt-8 -mx-4 overflow-x-auto overscroll-x-contain scroll-smooth px-4 pb-2 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden sm:-mx-6 sm:px-6 lg:-mx-10 lg:px-10">
+            <SectionHeading
+              eyebrow="On the mannequin"
+              title="Showcase"
+              subtitle="Real drapes from our floor — tap a look to shop the saree."
+            />
+            <div className="mt-10 -mx-4 overflow-x-auto overscroll-x-contain scroll-smooth px-4 pb-2 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden sm:-mx-6 sm:px-6 lg:-mx-10 lg:px-10">
               <PavaniShowcaseRow items={showcaseItems} />
             </div>
           </div>
@@ -112,83 +141,73 @@ export function HomePageClient({ initialHome }: HomePageClientProps) {
 
       <section
         id="new-arrivals"
-        className="scroll-mt-28 bg-ivory py-16 sm:scroll-mt-32 sm:py-20"
+        className="scroll-mt-28 bg-cream py-20 sm:scroll-mt-32 sm:py-24"
         aria-labelledby="new-arrivals-heading"
       >
         <div className="mx-auto max-w-[90rem] px-4 sm:px-6 lg:px-10">
-          <h2
-            id="new-arrivals-heading"
-            className="font-serif text-xl tracking-[0.2em] text-gold-dark sm:text-2xl"
-          >
-            NEW ARRIVALS
-          </h2>
-          <div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-5 lg:gap-5">
-            {products.slice(0, 10).map((product, i) => (
+          <SectionHeading
+            eyebrow="Latest"
+            title="New Arrivals"
+            subtitle="Newest arrivals — limited edits that won’t sit forever."
+          />
+          <div className="mt-12 grid grid-cols-2 gap-x-3 gap-y-8 sm:grid-cols-3 sm:gap-x-5 lg:grid-cols-4 lg:gap-x-6">
+            {products.slice(0, 8).map((product, i) => (
               <ProductCard key={product.id} product={product} variant="compact" priority={i < 2} />
             ))}
           </div>
           {products.length > 0 && (
-            <div className="mt-10 flex justify-center">
+            <div className="mt-14 flex justify-start">
               <Link
                 href="/collections"
                 prefetch
-                className="inline-flex min-h-12 w-full max-w-xs items-center justify-center gap-2 rounded-full bg-gold-dark px-8 text-sm font-semibold tracking-[0.18em] text-white shadow-md shadow-gold/25 transition-all hover:bg-ink hover:shadow-lg hover:shadow-gold/30 active:scale-[0.98] sm:max-w-sm sm:min-h-[3.25rem] sm:px-10 sm:text-base"
+                className="inline-flex min-h-12 items-center justify-center gap-2 border border-ink bg-ink px-8 text-sm font-medium text-white transition-colors hover:border-gold-dark hover:bg-gold-dark"
               >
-                VIEW ALL
-                <ArrowRight className="h-4 w-4 sm:h-5 sm:w-5" aria-hidden />
+                View all
+                <ArrowUpRight className="h-4 w-4" aria-hidden />
               </Link>
             </div>
           )}
           {products.length === 0 && (
-            <p className="py-12 text-center text-muted">New arrivals coming soon.</p>
+            <p className="py-12 text-muted">New weaves are being dressed for the floor.</p>
           )}
         </div>
       </section>
 
       <OurStorySection imageUrl={settings.our_story_image_url} />
 
-      <section className="relative overflow-hidden bg-gradient-to-br from-beige to-cream py-16 sm:py-20">
-        <div className="absolute inset-0 opacity-40">
-          <div className="absolute -left-20 -top-20 h-72 w-72 rounded-full bg-gold/20 blur-3xl" />
-          <div className="absolute -bottom-20 -right-20 h-72 w-72 rounded-full bg-gold/10 blur-3xl" />
-        </div>
-        <div className="relative mx-auto max-w-[90rem] px-4 sm:px-6 lg:px-10 text-center">
-          <div className="inline-flex items-center gap-2 rounded-full bg-gold/15 px-4 py-1.5">
-            <svg className="h-4 w-4 text-gold-dark" viewBox="0 0 24 24" fill="currentColor">
-              <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.052.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.741 24 12 24c3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z" />
-            </svg>
-            <span className="text-xs font-medium tracking-wide text-gold-dark">INSTAGRAM</span>
+      <section className="relative overflow-hidden bg-cream py-20 sm:py-24">
+        <div className="mx-auto max-w-[90rem] px-4 sm:px-6 lg:px-10">
+          <div className="grid items-start gap-10 lg:grid-cols-[0.85fr_1.15fr] lg:gap-16">
+            <div>
+              <p className="text-[0.7rem] font-medium uppercase tracking-[0.24em] text-gold-dark">
+                Behind the drape
+              </p>
+              <h2 className="mt-3 font-serif text-3xl text-charcoal sm:text-4xl">
+                Follow us
+              </h2>
+              <p className="mt-4 max-w-md text-sm leading-relaxed text-muted sm:text-base">
+                Styling notes, loom-room reels, and first looks at drops before they hit the site.
+              </p>
+              <a
+                href="https://www.instagram.com/pavani_creations_?cnvx=bzg3cXMxanFtcTE3&utm_source=qr"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-8 inline-flex items-center gap-2 bg-gold-dark px-6 py-3 text-sm font-medium text-white transition-colors hover:bg-ink"
+              >
+                @pavani_creations_
+                <ArrowUpRight className="h-4 w-4" />
+              </a>
+            </div>
+            <div>
+              {reelItems.length > 0 ? (
+                <InstagramReelsSlider reels={reelItems} className="text-left" />
+              ) : (
+                <div className="flex min-h-[14rem] items-center justify-center border border-dashed border-gold/30 bg-ivory text-sm text-muted">
+                  Reels appear here once published in admin.
+                </div>
+              )}
+            </div>
           </div>
-          {reelItems.length > 0 && (
-            <InstagramReelsSlider reels={reelItems} className="mt-8 text-left" />
-          )}
-          <h2 className="mt-5 font-serif text-2xl tracking-wide text-gold-dark sm:text-3xl">
-            Join Our Saree Community
-          </h2>
-          <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-brown-light">
-            Get styling inspiration, behind-the-scenes sneak peeks, and be the first to know about
-            new drops and exclusive offers.
-          </p>
-          <a
-            href="https://www.instagram.com/pavani_creations_?cnvx=bzg3cXMxanFtcTE3&utm_source=qr"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="group mt-7 inline-flex items-center gap-3 rounded-full bg-gradient-to-r from-gold-light via-gold to-gold-dark px-7 py-3 text-sm font-semibold text-ink-dark shadow-lg shadow-gold/30 transition-all hover:scale-105 hover:shadow-gold/50"
-          >
-            <svg className="h-5 w-5" viewBox="0 0 24 24" fill="currentColor">
-              <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.052.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.741 24 12 24c3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z" />
-            </svg>
-            Follow @pavani_creations_
-            <svg
-              className="h-4 w-4 transition-transform group-hover:translate-x-0.5"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-              strokeWidth={2}
-            >
-              <path strokeLinecap="round" strokeLinejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
-            </svg>
-          </a>
         </div>
       </section>
 

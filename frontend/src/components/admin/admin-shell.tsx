@@ -8,9 +8,11 @@ import { adminAuthService } from '@/services/admin.service';
 import { AdminSidebar } from '@/components/admin/admin-sidebar';
 import { NetworkGuard } from '@/components/network-guard';
 import { AdminRealtimeSync } from '@/components/admin/admin-realtime-sync';
+import { isStoreManagerPathAllowed, STORE_MANAGER_ROLE } from '@/lib/use-admin-me';
 
 function AdminAuthGuard({ children }: { children: React.ReactNode }) {
   const router = useRouter();
+  const pathname = usePathname();
   const { data, isLoading, isError } = useQuery({
     queryKey: ['admin-me'],
     queryFn: () => adminAuthService.me(),
@@ -18,7 +20,14 @@ function AdminAuthGuard({ children }: { children: React.ReactNode }) {
     staleTime: 5 * 60 * 1000,
   });
 
-  if (isLoading) {
+  const blockedForStoreManager =
+    data?.admin?.role === STORE_MANAGER_ROLE && !isStoreManagerPathAllowed(pathname);
+
+  useEffect(() => {
+    if (blockedForStoreManager) router.replace('/admin/orders');
+  }, [blockedForStoreManager, router]);
+
+  if (isLoading || blockedForStoreManager) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-white">
         <div className="h-8 w-8 animate-spin rounded-full border-4 border-blue-600 border-t-transparent" />

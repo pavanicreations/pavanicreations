@@ -23,105 +23,86 @@ export function Footer({ settings }: FooterProps) {
   const instagramUrl = DEFAULT_INSTAGRAM_URL;
 
   return (
-    <footer className="bg-charcoal-dark text-white">
-      <div className="mx-auto max-w-[90rem] px-4 py-12 sm:px-6 lg:px-10 lg:py-14">
-        <div className="grid grid-cols-2 gap-x-6 gap-y-10 lg:grid-cols-5 lg:gap-10">
-          {/* Brand */}
-          <div className="col-span-2 lg:col-span-1">
+    <footer className="border-t border-gold/20 bg-ivory text-charcoal">
+      <div className="mx-auto max-w-[90rem] px-4 py-14 sm:px-6 lg:px-10 lg:py-16">
+        <div className="grid gap-12 lg:grid-cols-[1.2fr_1fr_1fr_1fr] lg:gap-10">
+          <div>
             <BrandLogo variant="footer" />
-            <p className="mt-3 text-sm leading-relaxed text-white/60">
-              Where Every Weave Tells a Story
+            <p className="mt-4 max-w-xs font-serif text-2xl leading-snug text-charcoal">
+              An atelier for handwoven sarees.
             </p>
-            <div className="mt-5 flex gap-4">
-              <a
-                href={instagramUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="Instagram"
-                className="text-white/50 transition-colors hover:text-gold"
-              >
-                <FaInstagram className="h-5 w-5" />
-              </a>
-            </div>
+            <p className="mt-3 max-w-sm text-sm leading-relaxed text-muted">
+              Quiet luxury from Hyderabad — silk, handloom, and festive weaves chosen with care.
+            </p>
+            <a
+              href={instagramUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Instagram"
+              className="mt-6 inline-flex items-center gap-2 text-sm font-medium text-gold-dark transition-colors hover:text-ink"
+            >
+              <FaInstagram className="h-4 w-4" />
+              @pavani_creations_
+            </a>
           </div>
 
-          {/* Quick Links */}
           <div>
-            <h4 className="mb-4 text-xs font-semibold tracking-[0.2em] text-gold">QUICK LINKS</h4>
-            <ul className="space-y-2.5 text-sm text-white/60">
-              <li><Link href="/" className="transition-colors hover:text-white">Home</Link></li>
-              <li><Link href="/collections" className="transition-colors hover:text-white">Shop</Link></li>
-              <li><Link href="/collections" className="transition-colors hover:text-white">Collections</Link></li>
-              <li><Link href="/#new-arrivals" className="transition-colors hover:text-white">New Arrivals</Link></li>
-              <li><Link href="/about" className="transition-colors hover:text-white">About Us</Link></li>
-              <li><Link href="/contact" className="transition-colors hover:text-white">Contact Us</Link></li>
+            <h4 className="text-[0.7rem] font-medium uppercase tracking-[0.2em] text-gold-dark">
+              Explore
+            </h4>
+            <ul className="mt-4 space-y-2.5 text-sm text-muted">
+              <li><Link href="/" className="transition-colors hover:text-ink">Home</Link></li>
+              <li><Link href="/collections" className="transition-colors hover:text-ink">Collections</Link></li>
+              <li><Link href="/#new-arrivals" className="transition-colors hover:text-ink">New Arrivals</Link></li>
+              <li><Link href="/about" className="transition-colors hover:text-ink">About Us</Link></li>
+              <li><Link href="/contact" className="transition-colors hover:text-ink">Contact</Link></li>
             </ul>
           </div>
 
-          {/* Customer Service */}
           <div>
-            <h4 className="mb-4 text-xs font-semibold tracking-[0.2em] text-gold">CUSTOMER SERVICE</h4>
-            <ul className="space-y-2.5 text-sm text-white/60">
-              <li><Link href="/contact" className="transition-colors hover:text-white">FAQ</Link></li>
-              <li><Link href="/shipping-policy" className="transition-colors hover:text-white">Shipping &amp; Delivery</Link></li>
-              <li><Link href="/refund-policy" className="transition-colors hover:text-white">Returns &amp; Exchange</Link></li>
-              <li><Link href="/terms" className="transition-colors hover:text-white">Terms &amp; Conditions</Link></li>
-              <li><Link href="/privacy-policy" className="transition-colors hover:text-white">Privacy Policy</Link></li>
-              <li><Link href="/data-deletion" className="transition-colors hover:text-white">Data Deletion</Link></li>
+            <h4 className="text-[0.7rem] font-medium uppercase tracking-[0.2em] text-gold-dark">
+              Help
+            </h4>
+            <ul className="mt-4 space-y-2.5 text-sm text-muted">
+              <li><Link href="/shipping-policy" className="transition-colors hover:text-ink">Shipping</Link></li>
+              <li><Link href="/refund-policy" className="transition-colors hover:text-ink">Returns</Link></li>
+              <li><Link href="/terms" className="transition-colors hover:text-ink">Terms</Link></li>
+              <li><Link href="/privacy-policy" className="transition-colors hover:text-ink">Privacy</Link></li>
+              <li><Link href="/data-deletion" className="transition-colors hover:text-ink">Data deletion</Link></li>
             </ul>
           </div>
 
-          {/* Help & Support */}
-          <div className="col-span-2 sm:col-span-1 lg:col-span-1">
-            <h4 className="mb-4 text-xs font-semibold tracking-[0.2em] text-gold">HELP &amp; SUPPORT</h4>
-            <ul className="space-y-3 text-sm text-white/60">
-              <li className="text-xs leading-relaxed text-white/50">
-                Need help? Call us or send us an email.
-              </li>
+          <div>
+            <h4 className="text-[0.7rem] font-medium uppercase tracking-[0.2em] text-gold-dark">
+              Reach us
+            </h4>
+            <ul className="mt-4 space-y-3 text-sm text-muted">
               <li className="flex items-center gap-2">
-                <Mail className="h-4 w-4 shrink-0 text-gold" />
+                <Mail className="h-4 w-4 shrink-0 text-gold-dark" />
                 {email}
               </li>
               <li className="flex items-start gap-2">
-                <Clock className="mt-0.5 h-4 w-4 shrink-0 text-gold" />
+                <Clock className="mt-0.5 h-4 w-4 shrink-0 text-gold-dark" />
                 <span>{STORE_CONTACT.hours}</span>
+              </li>
+              <li>
+                <Link href="/my-orders" className="font-medium text-gold-dark transition-colors hover:text-ink">
+                  Track my order →
+                </Link>
               </li>
             </ul>
           </div>
-
-          {/* Payment — desktop/tablet only */}
-          <div className="hidden sm:col-span-1 sm:block lg:col-span-1">
-            <h4 className="mb-4 text-xs font-semibold tracking-[0.2em] text-gold">WE ACCEPT</h4>
-            <div className="flex flex-wrap gap-2">
-              {['Visa', 'Mastercard', 'UPI', 'Paytm'].map((method) => (
-                <span
-                  key={method}
-                  className="rounded border border-white/15 bg-white/5 px-3 py-1.5 text-[0.65rem] font-medium tracking-wide text-white/70"
-                >
-                  {method}
-                </span>
-              ))}
-            </div>
-            <div className="mt-6">
-              <Link
-                href="/my-orders"
-                className="text-sm text-gold transition-colors hover:text-gold-light"
-              >
-                My Orders →
-              </Link>
-            </div>
-          </div>
         </div>
 
-        <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t border-white/10 pt-6 text-xs text-white/40 sm:flex-row">
-          <p>&copy; {new Date().getFullYear()} Pavani Creations. All rights reserved.</p>
-          <div className="inline-flex items-center gap-1.5 text-white/50">
-            <span>Developed by</span>
+        <div className="mt-14 flex flex-col items-start justify-between gap-4 border-t border-gold/20 pt-6 text-xs text-muted sm:flex-row sm:items-center">
+          <p>&copy; {new Date().getFullYear()} Pavani Creations</p>
+          <div className="inline-flex items-center gap-1.5">
+            <span>Built by</span>
             <a
               href="https://www.awaylabs.in"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 font-semibold text-gold transition-colors hover:text-gold-light"
+              className="inline-flex items-center gap-1.5 font-medium text-gold-dark transition-colors hover:text-ink"
             >
               Awaylabs
               <span className="flex h-5 w-5 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white">

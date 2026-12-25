@@ -15,17 +15,17 @@
 .admin-root {
   background-color: var(--admin-bg);
   min-height: 100vh;
-  font-family: var(--font-poppins), system-ui, sans-serif;
+  font-family: var(--font-outfit), system-ui, sans-serif;
 }
 
-/* Storefront uses Playfair on headings; admin uses Poppins throughout */
+/* Admin stays utilitarian sans throughout */
 .admin-root h1,
 .admin-root h2,
 .admin-root h3,
 .admin-root h4,
 .admin-root h5,
 .admin-root h6 {
-  font-family: var(--font-poppins), system-ui, sans-serif;
+  font-family: var(--font-outfit), system-ui, sans-serif;
   letter-spacing: normal;
 }
 

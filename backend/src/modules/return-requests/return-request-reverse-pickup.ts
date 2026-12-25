@@ -2,6 +2,7 @@ import { Prisma } from '@prisma/client';
 import { prisma } from '@/config/database';
 import { env } from '@/config/env';
 import { shiprocketService } from '@/integrations/shiprocket.service';
+import { storeService } from '@/modules/stores/store.service';
 import { ApiError } from '@/shared/api-response';
 import { logger } from '@/utils/logger';
 import { isInternationalShippingAddressFromJson } from '@/utils/shipping-address';
@@ -202,6 +203,7 @@ export async function bookShiprocketReversePickup(
 
   const { first, last } = splitName(row.order.customerName);
   const warehouse = await getWarehouseContact();
+  const store = await storeService.resolvePickup(row.order.storeId);
   const dims = resolvePackageDims(row.order);
   const weightKg = resolveReturnWeightKg(row);
   const subTotal = row.items.reduce(
@@ -221,7 +223,7 @@ export async function bookShiprocketReversePickup(
   const payload: Record<string, unknown> = {
     order_id: orderRef,
     order_date: orderDate,
-    pickup_location: env.SHIPROCKET_PICKUP_LOCATION || 'Primary',
+    pickup_location: store.location,
     channel_id: '',
     payment_method: 'Prepaid',
     sub_total: Math.max(subTotal, 1),
@@ -243,11 +245,11 @@ export async function bookShiprocketReversePickup(
     pickup_isd_code: '91',
     shipping_customer_name: 'Pavani',
     shipping_last_name: 'Sarees',
-    shipping_address: warehouse.address,
+    shipping_address: store.storeId ? store.addressLine1 : warehouse.address,
     shipping_address_2: '',
-    shipping_city: 'Hyderabad',
-    shipping_state: 'Telangana',
-    shipping_pincode: env.SHIPROCKET_PICKUP_PINCODE,
+    shipping_city: store.city,
+    shipping_state: store.state,
+    shipping_pincode: store.pincode,
     shipping_country: 'India',
     shipping_email: row.order.customerEmail || 'orders@pavanicreations.com',
     shipping_phone: warehouse.phone,

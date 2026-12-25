@@ -37,17 +37,17 @@ import {
 import { cn } from '@/lib/utils';
 
 const navLinks = [
-  { href: '/', label: 'HOME' },
-  { href: '/collections', label: 'COLLECTIONS', hasDropdown: true },
-  { href: '/#new-arrivals', label: 'NEW ARRIVALS' },
-  { href: '/about', label: 'ABOUT US' },
-  { href: '/contact', label: 'CONTACT US' },
+  { href: '/', label: 'Home' },
+  { href: '/collections', label: 'Collections', hasDropdown: true },
+  { href: '/#new-arrivals', label: 'New Arrivals' },
+  { href: '/about', label: 'About Us' },
+  { href: '/contact', label: 'Contact' },
 ];
 
 const mobileNavLinks = [
-  { href: '/', label: 'HOME', icon: House },
-  { href: '/collections', label: 'COLLECTIONS', icon: Layers3 },
-  { href: '/#new-arrivals', label: 'NEW ARRIVALS', icon: Sparkles },
+  { href: '/', label: 'Home', icon: House },
+  { href: '/collections', label: 'Collections', icon: Layers3 },
+  { href: '/#new-arrivals', label: 'New Arrivals', icon: Sparkles },
 ];
 
 export function Navbar() {
@@ -218,9 +218,9 @@ export function Navbar() {
       )}
 
       {/* Main nav */}
-      <div className="relative z-50 border-b border-gold/10 bg-cream/98 backdrop-blur-md">
+      <div className="relative z-50 border-b border-ink/5 bg-cream/90 backdrop-blur-xl">
         <nav
-          className="mx-auto grid min-h-[4.5rem] max-w-[90rem] grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 px-4 py-2 sm:min-h-[5rem] sm:gap-4 sm:px-6 lg:px-8 xl:gap-6 xl:px-10"
+          className="mx-auto grid min-h-[4rem] max-w-[90rem] grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 px-4 py-2 sm:min-h-[4.5rem] sm:gap-4 sm:px-6 lg:px-8 xl:gap-6 xl:px-10"
           aria-label="Main navigation"
         >
           <div className="flex min-w-0 items-center gap-3">
@@ -243,7 +243,7 @@ export function Navbar() {
                 key={link.label}
                 className={cn(
                   'relative shrink-0',
-                  (link.label === 'ABOUT US' || link.label === 'CONTACT US') && 'hidden xl:block',
+                  (link.label === 'About Us' || link.label === 'Contact') && 'hidden xl:block',
                 )}
               >
                 <Link
@@ -251,16 +251,13 @@ export function Navbar() {
                   prefetch
                   onClick={(event) => handleNavClick(event, link.href)}
                   className={cn(
-                    'relative flex items-center gap-1 py-1 text-[0.7rem] font-medium tracking-[0.12em] transition-colors hover:text-gold-dark xl:text-xs xl:tracking-[0.15em]',
-                    isActive(link.href) ? 'text-gold-dark' : 'text-charcoal',
+                    'relative flex items-center gap-1 rounded-full px-3 py-1.5 text-sm font-medium transition-colors hover:text-gold-dark',
+                    isActive(link.href) ? 'bg-ink text-white hover:text-white' : 'text-charcoal',
                   )}
                 >
                   {link.label}
                   {link.hasDropdown && <ChevronDown className="h-3 w-3 opacity-60" />}
                 </Link>
-                {isActive(link.href) && (
-                  <span className="absolute -bottom-1 left-0 h-0.5 w-full bg-gold" />
-                )}
               </li>
             ))}
           </ul>
@@ -269,8 +266,12 @@ export function Navbar() {
           <div className="flex min-w-0 items-center justify-end gap-8.5 sm:gap-3">
             <NavbarSearch onNavigate={closeMobileMenu} />
 
-            {/* Desktop profile (Flipkart-style) */}
-            <div className="relative z-[60] hidden sm:block" ref={profileRef}>
+            {/* Desktop profile / login anchor */}
+            <div
+              id="customer-login-anchor"
+              className="relative z-[60] hidden sm:block"
+              ref={profileRef}
+            >
               {authLoading && !customer ? (
                 <span
                   className="inline-flex items-center gap-1.5 rounded-md bg-gold/5 px-1.5 py-1 text-gold-dark/50"
@@ -315,7 +316,7 @@ export function Navbar() {
                           className="flex items-center gap-3 px-4 py-2.5 text-sm text-charcoal transition-colors hover:bg-beige/40"
                         >
                           <Package className="h-4 w-4 text-gold-dark" strokeWidth={1.75} />
-                          My Orders
+                          Orders
                         </Link>
                         <Link
                           href="/liked"
@@ -326,7 +327,7 @@ export function Navbar() {
                         >
                           <span className="inline-flex items-center gap-3">
                             <Heart className="h-4 w-4 text-gold-dark" strokeWidth={1.75} />
-                            Liked Products
+                            Saved
                           </span>
                           {likedHydrated && likedCount > 0 ? (
                             <span className="text-xs text-brown-light">{likedCount}</span>
@@ -353,7 +354,7 @@ export function Navbar() {
                   aria-label="Login"
                 >
                   <UserRound className="h-7 w-7" strokeWidth={1.5} />
-                  <span className="text-[0.72rem] font-semibold tracking-[0.1em]">LOGIN</span>
+                  <span className="text-sm font-medium">Sign in</span>
                 </button>
               )}
             </div>
@@ -424,11 +425,11 @@ export function Navbar() {
                           }
                         }}
                         className={cn(
-                          'flex items-center gap-3 rounded-md px-3 py-3 text-sm font-medium tracking-wider',
-                          isActive(link.href) ? 'bg-gold/5 text-gold-dark' : 'text-charcoal',
+                          'flex items-center gap-3 rounded-md px-3 py-3 text-sm font-medium',
+                          isActive(link.href) ? 'bg-ink text-white' : 'text-charcoal',
                         )}
                       >
-                        <Icon className="h-[1.1rem] w-[1.1rem] shrink-0 text-gold-dark" strokeWidth={1.75} />
+                        <Icon className="h-[1.1rem] w-[1.1rem] shrink-0" strokeWidth={1.75} />
                         {link.label}
                       </Link>
                     </li>
@@ -441,12 +442,12 @@ export function Navbar() {
                       prefetch
                       onClick={closeMobileMenu}
                       className={cn(
-                        'flex items-center gap-3 rounded-md px-3 py-3 text-sm font-medium tracking-wider',
-                        pathname === '/my-orders' ? 'bg-gold/5 text-gold-dark' : 'text-charcoal',
+                        'flex items-center gap-3 rounded-md px-3 py-3 text-sm font-medium',
+                        pathname === '/my-orders' ? 'bg-ink text-white' : 'text-charcoal',
                       )}
                     >
-                      <Package className="h-[1.1rem] w-[1.1rem] shrink-0 text-gold-dark" strokeWidth={1.75} />
-                      MY ORDERS
+                      <Package className="h-[1.1rem] w-[1.1rem] shrink-0" strokeWidth={1.75} />
+                      Orders
                     </Link>
                   ) : (
                     <button
@@ -455,10 +456,10 @@ export function Navbar() {
                         closeMobileMenu();
                         openLogin({ next: '/my-orders' });
                       }}
-                      className="flex w-full items-center gap-3 rounded-md px-3 py-3 text-left text-sm font-medium tracking-wider text-charcoal"
+                      className="flex w-full items-center gap-3 rounded-md px-3 py-3 text-left text-sm font-medium text-charcoal"
                     >
-                      <Package className="h-[1.1rem] w-[1.1rem] shrink-0 text-gold-dark" strokeWidth={1.75} />
-                      MY ORDERS
+                      <Package className="h-[1.1rem] w-[1.1rem] shrink-0" strokeWidth={1.75} />
+                      Orders
                     </button>
                   )}
                 </li>
@@ -468,13 +469,13 @@ export function Navbar() {
                     prefetch
                     onClick={closeMobileMenu}
                     className={cn(
-                      'flex items-center justify-between rounded-md px-3 py-3 text-sm font-medium tracking-wider',
-                      pathname === '/liked' ? 'bg-gold/5 text-gold-dark' : 'text-charcoal',
+                      'flex items-center justify-between rounded-md px-3 py-3 text-sm font-medium',
+                      pathname === '/liked' ? 'bg-ink text-white' : 'text-charcoal',
                     )}
                   >
                     <span className="inline-flex items-center gap-3">
-                      <Heart className="h-[1.1rem] w-[1.1rem] shrink-0 text-gold-dark" strokeWidth={1.75} />
-                      LIKED PRODUCTS
+                      <Heart className="h-[1.1rem] w-[1.1rem] shrink-0" strokeWidth={1.75} />
+                      Saved
                     </span>
                     {likedHydrated && likedCount > 0 ? (
                       <span className="text-xs font-semibold text-gold-dark">{likedCount}</span>
@@ -486,7 +487,7 @@ export function Navbar() {
 
             <div className="px-3 pb-3 pt-1">
               {authLoading && !customer ? (
-                <span className="flex items-center justify-center gap-2 rounded-md bg-gold/40 px-3 py-3 text-sm font-medium tracking-wider text-white/80">
+                <span className="flex items-center justify-center gap-2 rounded-md bg-gold/40 px-3 py-3 text-sm font-medium text-white/80">
                   <UserRound className="h-[1.1rem] w-[1.1rem] shrink-0" strokeWidth={1.75} />
                   …
                 </span>
@@ -494,10 +495,10 @@ export function Navbar() {
                 <button
                   type="button"
                   onClick={askLogout}
-                  className="flex w-full items-center justify-center gap-2 rounded-md bg-gold-dark px-3 py-3 text-sm font-medium tracking-wider text-white transition-colors hover:bg-ink"
+                  className="flex w-full items-center justify-center gap-2 rounded-md bg-gold-dark px-3 py-3 text-sm font-medium text-white transition-colors hover:bg-ink"
                 >
                   <LogOut className="h-4 w-4 shrink-0" strokeWidth={1.75} />
-                  LOGOUT
+                  Sign out
                 </button>
               ) : (
                 <button
@@ -506,10 +507,10 @@ export function Navbar() {
                     closeMobileMenu();
                     openLogin();
                   }}
-                  className="flex w-full items-center justify-center gap-2 rounded-md bg-gold-dark px-3 py-3 text-sm font-medium tracking-wider text-white transition-colors hover:bg-ink"
+                  className="flex w-full items-center justify-center gap-2 rounded-md bg-gold-dark px-3 py-3 text-sm font-medium text-white transition-colors hover:bg-ink"
                 >
                   <UserRound className="h-[1.1rem] w-[1.1rem] shrink-0" strokeWidth={1.75} />
-                  LOGIN
+                  Sign in
                 </button>
               )}
             </div>

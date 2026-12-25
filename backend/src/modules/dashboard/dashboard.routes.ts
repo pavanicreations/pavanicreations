@@ -1,6 +1,7 @@
 import { Router, Response } from 'express';
 import { dashboardService, shippingService } from './dashboard.service';
-import { authenticateAdmin, loadAdmin, AuthenticatedRequest } from '@/middleware/auth';
+import { adminStoreScope, authenticateAdmin, loadAdmin, AuthenticatedRequest } from '@/middleware/auth';
+import { orderIdFromParam, orderIdsFromBody, requireOrdersInStore } from '@/modules/stores/store.middleware';
 import { asyncHandler, validateBody, validateParams, validateQuery } from '@/middleware/validate';
 import { sendSuccess } from '@/shared/api-response';
 import { paginationSchema } from '@/modules/auth/auth.schema';
@@ -32,10 +33,14 @@ router.get(
     paginationSchema.extend({
       courier: z.string().optional(),
       deliveryType: z.enum(['ALL', 'INDIA', 'QUICK', 'INTERNATIONAL']).optional(),
+      storeId: z.string().uuid().optional(),
     }),
   ),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
-    const result = await shippingService.listDispatches(req.query as Record<string, string>);
+    const result = await shippingService.listDispatches(
+      req.query as Record<string, string>,
+      adminStoreScope(req),
+    );
     sendSuccess(
       res,
       { dispatches: result.dispatches, courierPartners: result.courierPartners },
@@ -66,6 +71,7 @@ router.post(
   authenticateAdmin,
   loadAdmin,
   validateParams(orderIdParamSchema),
+  requireOrdersInStore(orderIdFromParam('orderId')),
   validateBody(manualShippingSchema),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const shipping = await shippingService.createManualShipping(paramString(req.params.orderId), req.body);
@@ -82,6 +88,7 @@ router.post(
       orderIds: z.array(z.string().uuid()).min(1).max(50),
     }),
   ),
+  requireOrdersInStore(orderIdsFromBody),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const result = await shippingService.quoteBulkShiprocketOrders(req.body.orderIds);
     sendSuccess(res, result, 'Bulk Shiprocket quote fetched');
@@ -108,6 +115,7 @@ router.post(
         .optional(),
     }),
   ),
+  requireOrdersInStore(orderIdsFromBody),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const result = await shippingService.bulkCreateShiprocketOrders(
       req.body.orderIds,
@@ -123,6 +131,7 @@ router.get(
   authenticateAdmin,
   loadAdmin,
   validateParams(orderIdParamSchema),
+  requireOrdersInStore(orderIdFromParam('orderId')),
   validateQuery(
     z.object({
       mode: z.enum(['domestic', 'international', 'quick']).optional(),
@@ -142,6 +151,7 @@ router.post(
   authenticateAdmin,
   loadAdmin,
   validateParams(orderIdParamSchema),
+  requireOrdersInStore(orderIdFromParam('orderId')),
   validateBody(
     z.object({
       mode: z.enum(['domestic', 'international', 'quick']).default('domestic'),
@@ -165,6 +175,7 @@ router.post(
   authenticateAdmin,
   loadAdmin,
   validateParams(orderIdParamSchema),
+  requireOrdersInStore(orderIdFromParam('orderId')),
   validateBody(z.object({ courierId: z.number().int().positive() })),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const result = await shippingService.generateAWB(paramString(req.params.orderId), req.body.courierId);
@@ -177,6 +188,7 @@ router.get(
   authenticateAdmin,
   loadAdmin,
   validateParams(orderIdParamSchema),
+  requireOrdersInStore(orderIdFromParam('orderId')),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const result = await shippingService.getShiprocketLabel(paramString(req.params.orderId));
     sendSuccess(res, result, 'Shiprocket label fetched');
@@ -188,6 +200,7 @@ router.get(
   authenticateAdmin,
   loadAdmin,
   validateParams(orderIdParamSchema),
+  requireOrdersInStore(orderIdFromParam('orderId')),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const result = await shippingService.getShiprocketInvoice(paramString(req.params.orderId));
     sendSuccess(res, result, 'Shiprocket invoice fetched');
@@ -199,6 +212,7 @@ router.get(
   authenticateAdmin,
   loadAdmin,
   validateParams(orderIdParamSchema),
+  requireOrdersInStore(orderIdFromParam('orderId')),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const result = await shippingService.getShiprocketManifest(paramString(req.params.orderId));
     sendSuccess(res, result, 'Shiprocket manifest fetched');
@@ -210,6 +224,7 @@ router.get(
   authenticateAdmin,
   loadAdmin,
   validateParams(orderIdParamSchema),
+  requireOrdersInStore(orderIdFromParam('orderId')),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const result = await shippingService.trackQuickDelivery(paramString(req.params.orderId));
     sendSuccess(res, result, 'Quick delivery tracking fetched');
@@ -221,6 +236,7 @@ router.post(
   authenticateAdmin,
   loadAdmin,
   validateParams(orderIdParamSchema),
+  requireOrdersInStore(orderIdFromParam('orderId')),
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const result = await shippingService.cancelShiprocketShipment(paramString(req.params.orderId));
     sendSuccess(res, result, 'Shiprocket shipment cancelled');
