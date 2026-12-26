@@ -53,7 +53,11 @@ router.post(
   credentialLimiter,
   validateBody(loginSchema),
   asyncHandler(async (req, res: Response) => {
-    const result = await customerAuthService.login(req.body, sessionMeta(req));
+    const identifier = String(req.body.identifier || req.body.email || req.body.phone || '');
+    const result = await customerAuthService.login(
+      { identifier, password: req.body.password },
+      sessionMeta(req),
+    );
     customerAuthService.setSessionCookie(res, result.rawToken);
     sendSuccess(res, { customer: result.customer }, 'Logged in');
   }),

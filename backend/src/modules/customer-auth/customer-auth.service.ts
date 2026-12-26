@@ -7,6 +7,7 @@ import { prisma } from '@/config/database';
 import { env } from '@/config/env';
 import { ApiError } from '@/shared/api-response';
 import { logger } from '@/utils/logger';
+import { parseLoginIdentifier } from '@/utils/login-identifier';
 
 const CUSTOMER_SESSION_COOKIE = 'customerSession';
 /** ~10 years — sessions do not expire until logout */
@@ -127,11 +128,19 @@ export class CustomerAuthService {
     return { customer: formatCustomer(customer), rawToken };
   }
 
-  async login(data: { email: string; password: string }, meta: SessionMeta) {
-    const customer = await prisma.customer.findUnique({ where: { loginEmail: data.email } });
+  async login(data: { identifier: string; password: string }, meta: SessionMeta) {
+    const parsed = parseLoginIdentifier(data.identifier);
+    if (!parsed) {
+      throw new ApiError(400, 'Enter a valid email or 10-digit mobile number');
+    }
+
+    const customer =
+      parsed.kind === 'email'
+        ? await prisma.customer.findUnique({ where: { loginEmail: parsed.value } })
+        : await prisma.customer.findUnique({ where: { phone: parsed.value } });
     const usable = customer && !customer.deletedAt ? customer : null;
 
-    // Always run a bcrypt compare so timing does not reveal whether the email exists.
+    // Always run a bcrypt compare so timing does not reveal whether the account exists.
     const passwordOk = await bcrypt.compare(
       data.password,
       usable?.passwordHash ?? DUMMY_PASSWORD_HASH,
@@ -144,7 +153,7 @@ export class CustomerAuthService {
       );
     }
     if (!usable || !usable.passwordHash || !passwordOk) {
-      throw new ApiError(401, 'Incorrect email or password');
+      throw new ApiError(401, 'Incorrect email, mobile number, or password');
     }
 
     await prisma.customer.update({

@@ -1,9 +1,33 @@
 import { z } from 'zod';
+import { parseLoginIdentifier } from '@/utils/login-identifier';
 
-export const loginSchema = z.object({
-  email: z.string().email('Invalid email address'),
-  password: z.string().min(1, 'Password is required'),
-});
+const loginIdentifierInput = z.string().trim().min(1).max(254);
+
+export const loginSchema = z
+  .object({
+    identifier: loginIdentifierInput.optional(),
+    email: loginIdentifierInput.optional(),
+    phone: loginIdentifierInput.optional(),
+    password: z.string().min(1, 'Password is required'),
+  })
+  .superRefine((data, ctx) => {
+    const raw = data.identifier || data.email || data.phone || '';
+    if (!raw) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'Enter your email or mobile number',
+        path: ['identifier'],
+      });
+      return;
+    }
+    if (!parseLoginIdentifier(raw)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'Enter a valid email or 10-digit mobile number',
+        path: ['identifier'],
+      });
+    }
+  });
 
 export const changePasswordSchema = z
   .object({

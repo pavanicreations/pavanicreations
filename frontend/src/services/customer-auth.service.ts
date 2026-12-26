@@ -12,7 +12,7 @@ export const customerAuthService = {
   register: (data: { name: string; email: string; password: string }) =>
     apiPost<{ customer: StoreCustomer }>('/customer-auth/register', data),
 
-  login: (data: { email: string; password: string }) =>
+  login: (data: { identifier: string; password: string }) =>
     apiPost<{ customer: StoreCustomer }>('/customer-auth/login', data),
 
   /** `credential` is the ID token returned by Google Identity Services. */

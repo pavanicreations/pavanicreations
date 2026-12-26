@@ -30,6 +30,7 @@ import { adminAuthService } from '@/services/admin.service';
 import { getApiErrorMessage } from '@/lib/api-error';
 import { reconnectRealtimeSocket } from '@/lib/socket-client';
 import { staffHomePath } from '@/lib/staff-paths';
+import { parseLoginIdentifier } from '@/lib/login-identifier';
 import { cn } from '@/lib/utils';
 
 type Mode = 'login' | 'register' | 'forgot';
@@ -71,6 +72,7 @@ export function CustomerLoginDialog({
   const [mode, setMode] = useState<Mode>('login');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
+  const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -84,6 +86,7 @@ export function CustomerLoginDialog({
     setMode('login');
     setName('');
     setEmail('');
+    setIdentifier('');
     setPassword('');
     setShowPassword(false);
     setSubmitting(false);
@@ -213,12 +216,11 @@ export function CustomerLoginDialog({
     event.preventDefault();
     const cleanEmail = email.trim().toLowerCase();
 
-    if (!EMAIL_PATTERN.test(cleanEmail)) {
-      toast.error('Enter a valid email address');
-      return;
-    }
-
     if (mode === 'register') {
+      if (!EMAIL_PATTERN.test(cleanEmail)) {
+        toast.error('Enter a valid email address');
+        return;
+      }
       const cleanName = name.trim();
       if (cleanName.length < 2) {
         toast.error('Enter your name');
@@ -239,6 +241,10 @@ export function CustomerLoginDialog({
     }
 
     if (mode === 'forgot') {
+      if (!EMAIL_PATTERN.test(cleanEmail)) {
+        toast.error('Enter a valid email address');
+        return;
+      }
       if (inFlight.current) return;
       inFlight.current = true;
       setSubmitting(true);
@@ -260,6 +266,11 @@ export function CustomerLoginDialog({
       return;
     }
 
+    const parsed = parseLoginIdentifier(identifier);
+    if (!parsed) {
+      toast.error('Enter a valid email or 10-digit mobile number');
+      return;
+    }
     if (!password) {
       toast.error('Enter your password');
       return;
@@ -269,7 +280,8 @@ export function CustomerLoginDialog({
     setSubmitting(true);
     try {
       try {
-        const customer = (await customerAuthService.login({ email: cleanEmail, password })).customer;
+        const customer = (await customerAuthService.login({ identifier: parsed.value, password }))
+          .customer;
         finish(customer, successMessage);
         return;
       } catch (customerError) {
@@ -278,7 +290,7 @@ export function CustomerLoginDialog({
         if (!customerRejected) throw customerError;
       }
 
-      const staff = await adminAuthService.login(cleanEmail, password);
+      const staff = await adminAuthService.login(parsed.value, password);
       onOpenChange(false);
       reconnectRealtimeSocket();
       toast.success('Welcome back!');
@@ -308,7 +320,7 @@ export function CustomerLoginDialog({
       ? 'Enter your email and we will send a reset link.'
       : isRegister
         ? 'Create an account to track orders and check out faster.'
-        : 'Enter your email and password to continue.');
+        : 'Enter your email or mobile number and password to continue.');
 
   const switchMode = (next: Mode) => {
     setMode(next);
@@ -344,7 +356,6 @@ export function CustomerLoginDialog({
                   type="email"
                   inputMode="email"
                   autoComplete="email"
-                  placeholder="you@example.com"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   onFocus={onFieldFocus}
@@ -366,7 +377,6 @@ export function CustomerLoginDialog({
               <Input
                 id="customer-auth-name"
                 autoComplete="name"
-                placeholder="Your name"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 onFocus={onFieldFocus}
@@ -380,6 +390,7 @@ export function CustomerLoginDialog({
 
           {!isForgot ? (
           <>
+          {isRegister ? (
           <div>
             <Label htmlFor="customer-auth-email">Email</Label>
             <Input
@@ -387,7 +398,6 @@ export function CustomerLoginDialog({
               type="email"
               inputMode="email"
               autoComplete="email"
-              placeholder="you@example.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               onFocus={onFieldFocus}
@@ -398,6 +408,25 @@ export function CustomerLoginDialog({
               autoFocus
             />
           </div>
+          ) : (
+          <div>
+            <Label htmlFor="customer-auth-identifier">Email or mobile number</Label>
+            <Input
+              id="customer-auth-identifier"
+              type="text"
+              inputMode="email"
+              autoComplete="username"
+              value={identifier}
+              onChange={(e) => setIdentifier(e.target.value)}
+              onFocus={onFieldFocus}
+              onBlur={onFieldBlur}
+              className="mt-1 h-10"
+              maxLength={254}
+              disabled={submitting}
+              autoFocus
+            />
+          </div>
+          )}
 
           <div>
             <Label htmlFor="customer-auth-password">Password</Label>
@@ -406,7 +435,6 @@ export function CustomerLoginDialog({
                 id="customer-auth-password"
                 type={showPassword ? 'text' : 'password'}
                 autoComplete={isRegister ? 'new-password' : 'current-password'}
-                placeholder={isRegister ? 'At least 8 characters' : 'Your password'}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 onFocus={onFieldFocus}

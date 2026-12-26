@@ -37,8 +37,8 @@ import type {
 } from "@/types";
 
 export const adminAuthService = {
-  login: (email: string, password: string) =>
-    apiPost<{ admin: Admin }>("/auth/login", { email, password }),
+  login: (identifier: string, password: string) =>
+    apiPost<{ admin: Admin }>("/auth/login", { identifier, password }),
   changePassword: (data: {
     currentPassword: string;
     newPassword: string;

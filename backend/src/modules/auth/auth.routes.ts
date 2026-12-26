@@ -35,8 +35,8 @@ router.post(
   credentialLimiter,
   validateBody(loginSchema),
   asyncHandler(async (req: Request, res: Response) => {
-    const { email, password } = req.body;
-    const result = await authService.login(email, password);
+    const identifier = String(req.body.identifier || req.body.email || req.body.phone || '');
+    const result = await authService.login(identifier, req.body.password);
     authService.setAuthCookies(res, result.accessToken, result.refreshToken);
     sendSuccess(res, { admin: result.admin }, 'Login successful');
   }),

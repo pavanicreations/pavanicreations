@@ -8,6 +8,7 @@ import { JwtPayload } from '@/middleware/auth';
 import { emailService } from '@/integrations/email.service';
 import { logger } from '@/utils/logger';
 import { STORE_MANAGER_ROLE } from '@/shared/admin-roles';
+import { parseLoginIdentifier } from '@/utils/login-identifier';
 
 const COOKIE_OPTIONS = {
   httpOnly: true,
@@ -95,22 +96,59 @@ function buildPasswordUpdatedEmail(input: {
 }
 
 export class AuthService {
-  async login(email: string, password: string): Promise<{
+  private async findAdminForLogin(identifier: string) {
+    const parsed = parseLoginIdentifier(identifier);
+    if (!parsed) return null;
+
+    if (parsed.kind === 'email') {
+      return prisma.admin.findFirst({
+        where: { email: parsed.value, isActive: true, deletedAt: null },
+      });
+    }
+
+    const stores = await prisma.store.findMany({
+      where: { deletedAt: null, isActive: true, phone: { not: null } },
+      select: { id: true, phone: true },
+    });
+    const storeIds = stores
+      .filter((store) => parseLoginIdentifier(store.phone ?? '')?.value === parsed.value)
+      .map((store) => store.id);
+    if (storeIds.length === 0) return null;
+
+    const managers = await prisma.admin.findMany({
+      where: {
+        storeId: { in: storeIds },
+        role: STORE_MANAGER_ROLE,
+        isActive: true,
+        deletedAt: null,
+      },
+    });
+    return managers.length === 1 ? managers[0] : managers;
+  }
+
+  async login(identifier: string, password: string): Promise<{
     admin: { id: string; email: string; name: string; role: string; storeId: string | null };
     accessToken: string;
     refreshToken: string;
   }> {
-    const normalizedEmail = email.trim().toLowerCase();
-    const admin = await prisma.admin.findFirst({
-      where: { email: normalizedEmail, isActive: true, deletedAt: null },
-    });
+    const found = await this.findAdminForLogin(identifier);
+    const candidates = Array.isArray(found) ? found : found ? [found] : [];
 
-    if (!admin) {
-      throw new ApiError(401, 'Invalid credentials');
+    let admin: (typeof candidates)[number] | undefined = candidates[0];
+    if (candidates.length > 1) {
+      admin = undefined;
+      for (const candidate of candidates) {
+        if (await bcrypt.compare(password, candidate.passwordHash)) {
+          admin = candidate;
+          break;
+        }
+      }
+    } else if (admin) {
+      const isValid = await bcrypt.compare(password, admin.passwordHash);
+      if (!isValid) admin = undefined;
     }
 
-    const isValid = await bcrypt.compare(password, admin.passwordHash);
-    if (!isValid) {
+    if (!admin) {
       throw new ApiError(401, 'Invalid credentials');
     }
 
