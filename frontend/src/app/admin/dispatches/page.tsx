@@ -1,6 +1,7 @@
 'use client';
 
 import { Suspense, useCallback } from 'react';
+import { usePathname } from 'next/navigation';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { adminDashboardService } from '@/services/admin.service';
 import {
@@ -33,10 +34,13 @@ import {
   AdminTh,
   AdminTd,
 } from '@/components/admin/data-table';
+import { staffBasePath } from '@/lib/staff-paths';
 
 const DELIVERY_TYPE_FILTERS = ['ALL', 'INDIA', 'QUICK', 'INTERNATIONAL'] as const;
 
 function AdminDispatchesPageContent() {
+  const pathname = usePathname();
+  const staffBase = staffBasePath(pathname);
   const { search, debouncedSearch, onSearchChange } = useAdminSearchParam();
   const [courierParam, setCourierParam] = useAdminStringParam('courier');
   const activeCourier = courierParam || 'ALL';
@@ -284,8 +288,8 @@ function AdminDispatchesPageContent() {
                     </AdminTd>
                     <AdminTd>
                       <ViewDetailsButton
-                        href={`/admin/orders/${dispatch.id}?returnTo=${encodeURIComponent(
-                          `/admin/dispatches${returnToQuery}`,
+                        href={`${staffBase}/orders/${dispatch.id}?returnTo=${encodeURIComponent(
+                          `${staffBase}/dispatches${returnToQuery}`,
                         )}`}
                         prefetchOrderId={dispatch.id}
                         label="Order Details"

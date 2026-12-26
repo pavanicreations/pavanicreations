@@ -14,7 +14,7 @@ if [[ "${1:-}" == "--dry-run" ]]; then
 fi
 
 echo "==> Checking database connection..."
-node node_modules/prisma/build/index.js migrate status >/dev/null
+bash scripts/prisma-guard.sh migrate status >/dev/null
 
 echo "==> Migrating order numbers and SKUs to numeric format..."
 node node_modules/tsx/dist/cli.mjs scripts/migrate-ids-to-numeric.ts ${DRY_RUN}

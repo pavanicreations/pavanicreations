@@ -27,3 +27,14 @@ export const loginSchema = z.object({
 export const googleLoginSchema = z.object({
   credential: z.string().trim().min(10, 'Missing Google credential').max(5000),
 });
+
+export const changePasswordSchema = z
+  .object({
+    currentPassword: z.string().max(72).optional().default(''),
+    newPassword: passwordSchema,
+    confirmPassword: z.string().min(1, 'Confirm your new password'),
+  })
+  .refine((data) => data.newPassword === data.confirmPassword, {
+    message: 'New password and confirmation do not match',
+    path: ['confirmPassword'],
+  });

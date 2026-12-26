@@ -9,6 +9,8 @@ import {
   useState,
   type CSSProperties,
 } from 'react';
+import { useRouter } from 'next/navigation';
+import axios from 'axios';
 import { Eye, EyeOff } from 'lucide-react';
 import { toast } from 'sonner';
 import {
@@ -24,10 +26,13 @@ import { Label } from '@/components/ui/label';
 import { GoogleSignInButton } from '@/components/auth/google-sign-in-button';
 import { customerAuthService } from '@/services/customer-auth.service';
 import type { StoreCustomer } from '@/services/customer-auth.service';
+import { adminAuthService } from '@/services/admin.service';
 import { getApiErrorMessage } from '@/lib/api-error';
+import { reconnectRealtimeSocket } from '@/lib/socket-client';
+import { staffHomePath } from '@/lib/staff-paths';
 import { cn } from '@/lib/utils';
 
-type Mode = 'login' | 'register';
+type Mode = 'login' | 'register' | 'forgot';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const LOGIN_ANCHOR_ID = 'customer-login-anchor';
@@ -62,6 +67,7 @@ export function CustomerLoginDialog({
   onVerified,
   dropdownOnDesktop = true,
 }: CustomerLoginDialogProps) {
+  const router = useRouter();
   const [mode, setMode] = useState<Mode>('login');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -232,15 +238,57 @@ export function CustomerLoginDialog({
       return;
     }
 
+    if (mode === 'forgot') {
+      if (inFlight.current) return;
+      inFlight.current = true;
+      setSubmitting(true);
+      try {
+        const result = await adminAuthService.forgotPassword(cleanEmail);
+        toast.success(result.message);
+        if (result.resetUrl) {
+          onOpenChange(false);
+          router.push(result.resetUrl.replace(/^https?:\/\/[^/]+/, ''));
+        } else {
+          setMode('login');
+        }
+      } catch (error) {
+        toast.error(getApiErrorMessage(error, 'Could not send a reset link'));
+      } finally {
+        inFlight.current = false;
+        setSubmitting(false);
+      }
+      return;
+    }
+
     if (!password) {
       toast.error('Enter your password');
       return;
     }
-    await run(
-      async () => (await customerAuthService.login({ email: cleanEmail, password })).customer,
-      successMessage,
-      'Could not log in',
-    );
+    if (inFlight.current) return;
+    inFlight.current = true;
+    setSubmitting(true);
+    try {
+      try {
+        const customer = (await customerAuthService.login({ email: cleanEmail, password })).customer;
+        finish(customer, successMessage);
+        return;
+      } catch (customerError) {
+        const customerRejected =
+          axios.isAxiosError(customerError) && customerError.response?.status === 401;
+        if (!customerRejected) throw customerError;
+      }
+
+      const staff = await adminAuthService.login(cleanEmail, password);
+      onOpenChange(false);
+      reconnectRealtimeSocket();
+      toast.success('Welcome back!');
+      router.push(staffHomePath(staff.admin.role));
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, 'Could not log in'));
+    } finally {
+      inFlight.current = false;
+      setSubmitting(false);
+    }
   };
 
   const handleGoogle = (credential: string) => {
@@ -252,12 +300,15 @@ export function CustomerLoginDialog({
   };
 
   const isRegister = mode === 'register';
-  const heading = title ?? (isRegister ? 'Register' : 'Login');
+  const isForgot = mode === 'forgot';
+  const heading = title ?? (isForgot ? 'Forgot password' : isRegister ? 'Register' : 'Login');
   const subheading =
     description ??
-    (isRegister
-      ? 'Create an account to track orders and check out faster.'
-      : 'Enter your email and password to continue.');
+    (isForgot
+      ? 'Enter your email and we will send a reset link.'
+      : isRegister
+        ? 'Create an account to track orders and check out faster.'
+        : 'Enter your email and password to continue.');
 
   const switchMode = (next: Mode) => {
     setMode(next);
@@ -284,7 +335,32 @@ export function CustomerLoginDialog({
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-3" noValidate>
-          {isRegister ? (
+          {isForgot ? (
+            <>
+              <div>
+                <Label htmlFor="customer-auth-email">Email</Label>
+                <Input
+                  id="customer-auth-email"
+                  type="email"
+                  inputMode="email"
+                  autoComplete="email"
+                  placeholder="you@example.com"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  onFocus={onFieldFocus}
+                  onBlur={onFieldBlur}
+                  className="mt-1 h-10"
+                  maxLength={254}
+                  disabled={submitting}
+                  autoFocus
+                />
+              </div>
+              <Button type="submit" variant="gold" className="h-10 w-full" disabled={submitting}>
+                {submitting ? 'Sending…' : 'Send reset link'}
+              </Button>
+            </>
+          ) : null}
+          {!isForgot && isRegister ? (
             <div>
               <Label htmlFor="customer-auth-name">Full name</Label>
               <Input
@@ -302,6 +378,8 @@ export function CustomerLoginDialog({
             </div>
           ) : null}
 
+          {!isForgot ? (
+          <>
           <div>
             <Label htmlFor="customer-auth-email">Email</Label>
             <Input
@@ -358,8 +436,12 @@ export function CustomerLoginDialog({
                 ? 'Register'
                 : submitLabel}
           </Button>
+          </>
+          ) : null}
         </form>
 
+        {!isForgot ? (
+        <>
         <div className="flex items-center gap-3 text-xs text-muted">
           <span className="h-px flex-1 bg-beige" />
           or
@@ -371,9 +453,20 @@ export function CustomerLoginDialog({
           text={isRegister ? 'signup_with' : 'signin_with'}
           disabled={submitting}
         />
+        </>
+        ) : null}
 
         <p className="text-center text-sm text-muted">
-          {isRegister ? (
+          {isForgot ? (
+            <button
+              type="button"
+              disabled={submitting}
+              onClick={() => switchMode('login')}
+              className="font-medium text-gold-dark underline-offset-2 hover:underline"
+            >
+              Back to sign in
+            </button>
+          ) : isRegister ? (
             <>
               Already have an account?{' '}
               <button
@@ -395,6 +488,15 @@ export function CustomerLoginDialog({
                 className="font-medium text-gold-dark underline-offset-2 hover:underline"
               >
                 Register
+              </button>
+              {' · '}
+              <button
+                type="button"
+                disabled={submitting}
+                onClick={() => switchMode('forgot')}
+                className="font-medium text-gold-dark underline-offset-2 hover:underline"
+              >
+                Forgot password
               </button>
             </>
           )}

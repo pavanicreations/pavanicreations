@@ -17,6 +17,7 @@ import {
   type StoreCustomer,
 } from '@/services/customer-auth.service';
 import { CustomerLoginDialog } from '@/components/auth/customer-login-dialog';
+import { CustomerChangePasswordDialog } from '@/components/auth/customer-change-password-dialog';
 
 const CUSTOMER_CACHE_KEY = 'pavani_customer_v2';
 
@@ -73,6 +74,7 @@ interface CustomerAuthContextValue {
   logout: () => Promise<void>;
   openLogin: (options?: OpenLoginOptions) => void;
   closeLogin: () => void;
+  openChangePassword: () => void;
 }
 
 const CustomerAuthContext = createContext<CustomerAuthContextValue | null>(null);
@@ -80,10 +82,11 @@ const CustomerAuthContext = createContext<CustomerAuthContextValue | null>(null)
 export function CustomerAuthProvider({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const isAdmin = pathname.startsWith('/admin');
+  const isAdmin = pathname.startsWith('/admin') || pathname.startsWith('/store');
   const [customer, setCustomerState] = useState<StoreCustomer | null>(null);
   const [isLoading, setIsLoading] = useState(!isAdmin);
   const [loginOpen, setLoginOpen] = useState(false);
+  const [changePasswordOpen, setChangePasswordOpen] = useState(false);
   const loginNextRef = useRef<string | null>(null);
   const loginOnVerifiedRef = useRef<(() => void) | null>(null);
 
@@ -154,6 +157,11 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
     setLoginOpen(true);
   }, [isAdmin]);
 
+  const openChangePassword = useCallback(() => {
+    if (isAdmin) return;
+    setChangePasswordOpen(true);
+  }, [isAdmin]);
+
   const handleLoginOpenChange = useCallback(
     (open: boolean) => {
       if (!open) closeLogin();
@@ -182,8 +190,9 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
       logout,
       openLogin,
       closeLogin,
+      openChangePassword,
     }),
-    [customer, isLoading, refresh, setCustomer, logout, openLogin, closeLogin],
+    [customer, isLoading, refresh, setCustomer, logout, openLogin, closeLogin, openChangePassword],
   );
 
   return (
@@ -195,6 +204,12 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
           onOpenChange={handleLoginOpenChange}
           setCustomer={setCustomer}
           onVerified={handleVerified}
+        />
+      ) : null}
+      {!isAdmin ? (
+        <CustomerChangePasswordDialog
+          open={changePasswordOpen}
+          onOpenChange={setChangePasswordOpen}
         />
       ) : null}
     </CustomerAuthContext.Provider>

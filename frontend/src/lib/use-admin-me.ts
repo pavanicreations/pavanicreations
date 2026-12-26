@@ -2,14 +2,19 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { adminAuthService, adminStoreService } from '@/services/admin.service';
+import { STORE_MANAGER_ROLE } from '@/lib/staff-paths';
 
-export const STORE_MANAGER_ROLE = 'store_manager';
+export { STORE_MANAGER_ROLE };
 
-/** Admin pages a store manager may open; everything else is full-admin only. */
-export const STORE_MANAGER_PATHS = ['/admin/orders', '/admin/dispatches', '/admin/stock'] as const;
+const STORE_MANAGER_SUFFIXES = ['/orders', '/dispatches', '/stock', '/password'] as const;
 
+/** Pages a store manager may open; everything else is full-admin only. */
 export function isStoreManagerPathAllowed(pathname: string): boolean {
-  return STORE_MANAGER_PATHS.some((base) => pathname === base || pathname.startsWith(`${base}/`));
+  const base = pathname.startsWith('/store') ? '/store' : pathname.startsWith('/admin') ? '/admin' : null;
+  if (!base) return false;
+  return STORE_MANAGER_SUFFIXES.some(
+    (suffix) => pathname === `${base}${suffix}` || pathname.startsWith(`${base}${suffix}/`),
+  );
 }
 
 export function useAdminMe() {

@@ -27,10 +27,14 @@ echo "==> uploads/ protected at ${UPLOADS_DIR}"
 echo "==> Installing dependencies..."
 env -u NODE_ENV HUSKY=0 npm ci --include=dev
 
+echo "==> Blocking destructive Prisma commands on production..."
+bash scripts/install-prisma-guard.sh
+
 echo "==> Generating Prisma client..."
 npm run prisma:generate
 
 echo "==> Running database migrations (non-destructive)..."
+# Production guard blocks migrate reset / db push. Only migrate deploy is allowed.
 npm run prisma:migrate:deploy
 
 echo "==> Building TypeScript..."

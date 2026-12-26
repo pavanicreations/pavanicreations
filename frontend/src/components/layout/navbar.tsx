@@ -12,6 +12,7 @@ import {
   Package,
   Heart,
   LogOut,
+  KeyRound,
   House,
   Layers3,
   Sparkles,
@@ -59,7 +60,7 @@ export function Navbar() {
   const [logoutOpen, setLogoutOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
   const profileRef = useRef<HTMLDivElement>(null);
-  const { customer, isLoading: authLoading, logout, openLogin } = useCustomerAuth();
+  const { customer, isLoading: authLoading, logout, openLogin, openChangePassword } = useCustomerAuth();
 
   const closeMobileMenu = () => setMobileOpen(false);
 
@@ -169,7 +170,7 @@ export function Navbar() {
     settings?.announcement_bar_text || 'FREE SHIPPING on Orders Above Rs. 1999';
   const announcementSecondary = settings?.announcement_bar_secondary_text || '';
 
-  if (pathname.startsWith('/admin')) return null;
+  if (pathname.startsWith('/admin') || pathname.startsWith('/store')) return null;
 
   const isActive = (href: string) => {
     if (href === '/') return pathname === '/';
@@ -336,6 +337,18 @@ export function Navbar() {
                         <button
                           type="button"
                           role="menuitem"
+                          onClick={() => {
+                            setProfileOpen(false);
+                            openChangePassword();
+                          }}
+                          className="flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm text-charcoal transition-colors hover:bg-beige/40"
+                        >
+                          <KeyRound className="h-4 w-4 text-gold-dark" strokeWidth={1.75} />
+                          Change password
+                        </button>
+                        <button
+                          type="button"
+                          role="menuitem"
                           onClick={askLogout}
                           className="flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm text-charcoal transition-colors hover:bg-beige/40"
                         >
@@ -492,6 +505,18 @@ export function Navbar() {
                   …
                 </span>
               ) : customer ? (
+                <div className="space-y-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    closeMobileMenu();
+                    openChangePassword();
+                  }}
+                  className="flex w-full items-center justify-center gap-2 rounded-md border border-beige bg-white px-3 py-3 text-sm font-medium text-charcoal"
+                >
+                  <KeyRound className="h-4 w-4 shrink-0" strokeWidth={1.75} />
+                  Change password
+                </button>
                 <button
                   type="button"
                   onClick={askLogout}
@@ -500,6 +525,7 @@ export function Navbar() {
                   <LogOut className="h-4 w-4 shrink-0" strokeWidth={1.75} />
                   Sign out
                 </button>
+                </div>
               ) : (
                 <button
                   type="button"

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useCallback, useMemo } from 'react';
+import { usePathname } from 'next/navigation';
 import { useQuery, useQueryClient, keepPreviousData } from '@tanstack/react-query';
 import { FileText, Receipt, Truck, CheckCircle, Package, XCircle } from 'lucide-react';
 import { toast } from 'sonner';
@@ -38,6 +39,7 @@ import { useAdminMe, useVisibleStores } from '@/lib/use-admin-me';
 import { useClampPaginationPage, isPaginationMismatch } from '@/lib/use-clamp-pagination-page';
 import { getApiErrorMessage } from '@/lib/api-error';
 import { DEFAULT_PAGE_SIZE } from '@/lib/pagination';
+import { staffBasePath } from '@/lib/staff-paths';
 
 const STATUS_TABS = [
   'ALL', 'PLACED', 'PAYMENT_PENDING', 'CONFIRMED', 'READY_TO_SHIP', 'SHIPPED', 'IN_TRANSIT',
@@ -47,6 +49,8 @@ const STATUS_TABS = [
 const DELIVERY_TYPE_FILTERS = ['ALL', 'INDIA', 'QUICK', 'INTERNATIONAL'] as const;
 
 export default function AdminOrdersPage() {
+  const pathname = usePathname();
+  const ordersBase = `${staffBasePath(pathname)}/orders`;
   const queryClient = useQueryClient();
   const { search, debouncedSearch, onSearchChange, setSearch } = useAdminSearchParam();
   const [activeTab, setStatus] = useAdminEnumParam('status', STATUS_TABS, 'ALL');
@@ -147,8 +151,9 @@ export default function AdminOrdersPage() {
       ...(pageSize !== DEFAULT_PAGE_SIZE ? { limit: String(pageSize) } : {}),
     });
     const qs = params.toString();
-    return qs ? `/admin/orders?${qs}` : '/admin/orders';
+    return qs ? `${ordersBase}?${qs}` : ordersBase;
   }, [
+    ordersBase,
     activeTab,
     deliveryType,
     storeFilter,
@@ -659,7 +664,7 @@ export default function AdminOrdersPage() {
                     </AdminTd>
                     <AdminTd>
                       <ViewDetailsButton
-                        href={`/admin/orders/${order.id}?returnTo=${encodeURIComponent(ordersListReturnTo)}`}
+                        href={`${ordersBase}/${order.id}?returnTo=${encodeURIComponent(ordersListReturnTo)}`}
                         prefetchOrderId={order.id}
                         label="Order Details"
                       />

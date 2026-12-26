@@ -28,6 +28,15 @@ const nextConfig: NextConfig = {
       { protocol: 'https', hostname: 'res.cloudinary.com' },
     ],
   },
+  async redirects() {
+    return [
+      {
+        source: '/admin/login',
+        destination: '/login',
+        permanent: false,
+      },
+    ];
+  },
   // Proxy locally stored images from the backend so relative "/uploads/*" paths
   // (returned by the API) load from the same origin as the storefront.
   async rewrites() {

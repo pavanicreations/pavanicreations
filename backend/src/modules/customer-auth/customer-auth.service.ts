@@ -287,6 +287,37 @@ export class CustomerAuthService {
     };
   }
 
+  async changePassword(
+    customerId: string,
+    data: { currentPassword?: string; newPassword: string },
+  ): Promise<void> {
+    const customer = await prisma.customer.findFirst({
+      where: { id: customerId, deletedAt: null },
+    });
+    if (!customer) {
+      throw new ApiError(404, 'Account not found');
+    }
+
+    if (customer.passwordHash) {
+      const current = data.currentPassword ?? '';
+      if (!current) {
+        throw new ApiError(400, 'Current password is required');
+      }
+      const ok = await bcrypt.compare(current, customer.passwordHash);
+      if (!ok) {
+        throw new ApiError(401, 'Current password is incorrect');
+      }
+      if (current === data.newPassword) {
+        throw new ApiError(400, 'New password must be different from the current password');
+      }
+    }
+
+    await prisma.customer.update({
+      where: { id: customer.id },
+      data: { passwordHash: await bcrypt.hash(data.newPassword, BCRYPT_ROUNDS) },
+    });
+  }
+
   async logout(rawToken: string | undefined): Promise<void> {
     if (!rawToken?.trim()) return;
     await prisma.customerSession.updateMany({

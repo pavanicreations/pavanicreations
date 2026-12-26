@@ -8,6 +8,7 @@ import { StorefrontPrefetch } from '@/components/storefront-prefetch';
 import { StorefrontLiveRefresh } from '@/components/storefront-live-refresh';
 import { NavigationProgress } from '@/components/navigation-progress';
 import { CustomerAuthProvider } from '@/components/customer-auth-provider';
+import { isStaffConsolePath } from '@/lib/staff-paths';
 
 function StorefrontQueryProvider({ children }: { children: ReactNode }) {
   const [queryClient] = useState(
@@ -30,7 +31,7 @@ function StorefrontQueryProvider({ children }: { children: ReactNode }) {
 
 export function Providers({ children }: { children: ReactNode }) {
   const pathname = usePathname();
-  const isAdmin = pathname.startsWith('/admin');
+  const isAdmin = isStaffConsolePath(pathname);
 
   const content = (
     <CustomerAuthProvider>

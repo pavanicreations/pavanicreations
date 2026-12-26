@@ -21,8 +21,12 @@ if [[ ! -f node_modules/prisma/build/index.js ]]; then
 fi
 ls -la node_modules/prisma/build/index.js
 
+echo "==> Blocking destructive Prisma commands on production..."
+bash scripts/install-prisma-guard.sh
+
 echo "==> Prisma generate + migrate..."
 npm run prisma:generate
+# Production guard blocks migrate reset / db push. Only migrate deploy is allowed.
 npm run prisma:migrate:deploy
 
 echo "==> Done. Continue with: npm run build && pm2 restart pavani-api"

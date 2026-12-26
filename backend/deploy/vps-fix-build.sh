@@ -12,6 +12,9 @@ echo "==> Clean install (keeps dev deps even if NODE_ENV=production in .env)..."
 rm -rf node_modules
 env -u NODE_ENV HUSKY=0 npm ci --include=dev
 
+echo "==> Blocking destructive Prisma commands on production..."
+bash scripts/install-prisma-guard.sh
+
 echo "==> Generate Prisma client..."
 npm run prisma:generate
 
@@ -19,7 +22,7 @@ echo "==> Verify Prisma client was generated..."
 test -f node_modules/.prisma/client/index.d.ts
 grep -q "export namespace Prisma" node_modules/.prisma/client/index.d.ts
 
-echo "==> Run migrations..."
+echo "==> Run migrations (non-destructive)..."
 npm run prisma:migrate:deploy
 
 echo "==> Build TypeScript..."

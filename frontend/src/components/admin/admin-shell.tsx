@@ -9,6 +9,15 @@ import { AdminSidebar } from '@/components/admin/admin-sidebar';
 import { NetworkGuard } from '@/components/network-guard';
 import { AdminRealtimeSync } from '@/components/admin/admin-realtime-sync';
 import { isStoreManagerPathAllowed, STORE_MANAGER_ROLE } from '@/lib/use-admin-me';
+import { STAFF_LOGIN_PATH, staffHomePath } from '@/lib/staff-paths';
+
+function storeManagerDestination(pathname: string): string {
+  if (pathname.startsWith('/admin')) {
+    const storePath = pathname === '/admin' ? '/store/orders' : pathname.replace(/^\/admin/, '/store');
+    return isStoreManagerPathAllowed(storePath) ? storePath : staffHomePath(STORE_MANAGER_ROLE);
+  }
+  return isStoreManagerPathAllowed(pathname) ? pathname : staffHomePath(STORE_MANAGER_ROLE);
+}
 
 function AdminAuthGuard({ children }: { children: React.ReactNode }) {
   const router = useRouter();
@@ -20,14 +29,17 @@ function AdminAuthGuard({ children }: { children: React.ReactNode }) {
     staleTime: 5 * 60 * 1000,
   });
 
-  const blockedForStoreManager =
-    data?.admin?.role === STORE_MANAGER_ROLE && !isStoreManagerPathAllowed(pathname);
+  const isStoreManager = data?.admin?.role === STORE_MANAGER_ROLE;
+  const storeRedirect =
+    isStoreManager && storeManagerDestination(pathname) !== pathname
+      ? storeManagerDestination(pathname)
+      : null;
 
   useEffect(() => {
-    if (blockedForStoreManager) router.replace('/admin/orders');
-  }, [blockedForStoreManager, router]);
+    if (storeRedirect) router.replace(storeRedirect);
+  }, [storeRedirect, router]);
 
-  if (isLoading || blockedForStoreManager) {
+  if (isLoading || storeRedirect) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-white">
         <div className="h-8 w-8 animate-spin rounded-full border-4 border-blue-600 border-t-transparent" />
@@ -37,7 +49,7 @@ function AdminAuthGuard({ children }: { children: React.ReactNode }) {
 
   if (isError || !data?.admin) {
     if (typeof window !== 'undefined') {
-      router.replace('/admin/login');
+      router.replace(STAFF_LOGIN_PATH);
     }
     return null;
   }
@@ -46,8 +58,6 @@ function AdminAuthGuard({ children }: { children: React.ReactNode }) {
 }
 
 export function AdminShell({ children }: { children: React.ReactNode }) {
-  const pathname = usePathname();
-  const isLogin = pathname === '/admin/login';
   const [queryClient] = useState(
     () =>
       new QueryClient({
@@ -66,8 +76,6 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   );
 
   useEffect(() => {
-    if (isLogin) return;
-
     const handleAction = () => {
       void queryClient.invalidateQueries();
     };
@@ -76,22 +84,20 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
     return () => {
       window.removeEventListener('admin-action-succeeded', handleAction);
     };
-  }, [queryClient, isLogin]);
+  }, [queryClient]);
 
-  const inner = isLogin ? (
-    <>{children}</>
-  ) : (
-    <AdminAuthGuard>
-      <AdminRealtimeSync />
-      <NetworkGuard />
-      <Suspense fallback={null}>
-        <AdminSidebar />
-      </Suspense>
-      <div className="lg:pl-[12.5rem]">
-        <main className="p-6 lg:p-8">{children}</main>
-      </div>
-    </AdminAuthGuard>
+  return (
+    <QueryClientProvider client={queryClient}>
+      <AdminAuthGuard>
+        <AdminRealtimeSync />
+        <NetworkGuard />
+        <Suspense fallback={null}>
+          <AdminSidebar />
+        </Suspense>
+        <div className="lg:pl-[12.5rem]">
+          <main className="p-6 lg:p-8">{children}</main>
+        </div>
+      </AdminAuthGuard>
+    </QueryClientProvider>
   );
-
-  return <QueryClientProvider client={queryClient}>{inner}</QueryClientProvider>;
 }

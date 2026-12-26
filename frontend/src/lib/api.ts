@@ -1,6 +1,7 @@
 import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
 import type { PaginatedResult, PaginationMeta } from '@/lib/pagination';
 import { API_BASE_URL } from '@/lib/api-origin';
+import { isStaffConsolePath, STAFF_LOGIN_PATH } from '@/lib/staff-paths';
 
 const API_URL = API_BASE_URL;
 
@@ -24,8 +25,8 @@ function refreshAuthSession() {
 }
 
 function redirectAdminToLogin() {
-  if (typeof window !== 'undefined' && window.location.pathname.startsWith('/admin')) {
-    window.location.href = '/admin/login';
+  if (typeof window !== 'undefined' && isStaffConsolePath(window.location.pathname)) {
+    window.location.href = STAFF_LOGIN_PATH;
   }
 }
 
@@ -34,6 +35,8 @@ function isAdminAuthRequest(url: string) {
     url.includes('/auth/refresh') ||
     url.includes('/auth/login') ||
     url.includes('/auth/change-password-from-login') ||
+    url.includes('/auth/forgot-password') ||
+    url.includes('/auth/reset-password') ||
     url.includes('/auth/me') ||
     url.includes('/auth/logout')
   );
@@ -51,7 +54,7 @@ api.interceptors.response.use(
       method &&
       ['POST', 'PUT', 'PATCH', 'DELETE'].includes(method) &&
       typeof window !== 'undefined' &&
-      window.location.pathname.startsWith('/admin') &&
+      isStaffConsolePath(window.location.pathname) &&
       !url.includes('/auth/refresh') &&
       !url.includes('/auth/login') &&
       !url.includes('/auth/logout')
@@ -77,7 +80,7 @@ api.interceptors.response.use(
     // Only auto-refresh for admin API traffic
     if (
       typeof window !== 'undefined' &&
-      !window.location.pathname.startsWith('/admin') &&
+      !isStaffConsolePath(window.location.pathname) &&
       !isAdminAuthRequest(requestUrl)
     ) {
       return Promise.reject(error);

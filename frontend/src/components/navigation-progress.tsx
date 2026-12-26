@@ -39,7 +39,7 @@ export function NavigationProgress() {
   }, [pathname, searchParams, active]);
 
   useEffect(() => {
-    if (pathname.startsWith('/admin')) return;
+    if (pathname.startsWith('/admin') || pathname.startsWith('/store')) return;
 
     const onClick = (event: MouseEvent) => {
       const target = event.target;

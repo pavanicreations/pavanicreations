@@ -1,7 +1,12 @@
 import { Router, Request, Response } from 'express';
 import rateLimit from 'express-rate-limit';
 import { customerAuthService } from './customer-auth.service';
-import { registerSchema, loginSchema, googleLoginSchema } from './customer-auth.schema';
+import {
+  registerSchema,
+  loginSchema,
+  googleLoginSchema,
+  changePasswordSchema,
+} from './customer-auth.schema';
 import { validateBody, asyncHandler } from '@/middleware/validate';
 import {
   authenticateCustomer,
@@ -73,6 +78,21 @@ router.get(
   authenticateCustomer,
   asyncHandler(async (req: CustomerAuthenticatedRequest, res: Response) => {
     sendSuccess(res, { customer: req.customer }, 'OK');
+  }),
+);
+
+router.post(
+  '/change-password',
+  authenticateCustomer,
+  credentialLimiter,
+  validateBody(changePasswordSchema),
+  asyncHandler(async (req: CustomerAuthenticatedRequest, res: Response) => {
+    if (!req.customer?.id) {
+      res.status(401).json({ success: false, message: 'Authentication required' });
+      return;
+    }
+    await customerAuthService.changePassword(req.customer.id, req.body);
+    sendSuccess(res, null, 'Password updated');
   }),
 );
 

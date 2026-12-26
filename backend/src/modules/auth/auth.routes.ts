@@ -3,9 +3,11 @@ import rateLimit from 'express-rate-limit';
 import { authService } from './auth.service';
 import {
   changePasswordSchema,
+  forgotPasswordSchema,
   loginChangePasswordSchema,
   loginSchema,
   refreshTokenSchema,
+  resetPasswordSchema,
 } from './auth.schema';
 import { validateBody } from '@/middleware/validate';
 import { asyncHandler } from '@/middleware/validate';
@@ -37,6 +39,26 @@ router.post(
     const result = await authService.login(email, password);
     authService.setAuthCookies(res, result.accessToken, result.refreshToken);
     sendSuccess(res, { admin: result.admin }, 'Login successful');
+  }),
+);
+
+router.post(
+  '/forgot-password',
+  credentialLimiter,
+  validateBody(forgotPasswordSchema),
+  asyncHandler(async (req: Request, res: Response) => {
+    const result = await authService.forgotPassword(req.body.email);
+    sendSuccess(res, result, result.message);
+  }),
+);
+
+router.post(
+  '/reset-password',
+  credentialLimiter,
+  validateBody(resetPasswordSchema),
+  asyncHandler(async (req: Request, res: Response) => {
+    await authService.resetPassword(req.body.token, req.body.newPassword);
+    sendSuccess(res, null, 'Password updated. Sign in with your new password.');
   }),
 );
 

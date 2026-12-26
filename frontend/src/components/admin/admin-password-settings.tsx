@@ -106,10 +106,9 @@ export function AdminPasswordSettings() {
   return (
     <section className="space-y-4 rounded-xl border border-[#e2e8f0] bg-white p-6 shadow-sm">
       <div>
-        <h2 className="text-lg font-semibold text-[#0f172a]">Change admin password</h2>
+        <h2 className="text-lg font-semibold text-[#0f172a]">Change password</h2>
         <p className="mt-1 text-sm text-[#64748b]">
-          Update your admin login password. The new password will also be emailed to your
-          admin email address.
+          Update your password. The new password will also be emailed to your account email.
         </p>
       </div>
 

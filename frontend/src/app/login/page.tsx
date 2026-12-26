@@ -3,23 +3,38 @@
 import { Suspense, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useCustomerAuth } from '@/components/customer-auth-provider';
+import { adminAuthService } from '@/services/admin.service';
+import { staffHomePath } from '@/lib/staff-paths';
 
 function LoginRedirect() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { customer, isLoading, openLogin } = useCustomerAuth();
   const nextRaw = searchParams.get('next') || '/';
-  const next = nextRaw.startsWith('/') ? nextRaw : '/';
+  const next = nextRaw.startsWith('/') && !nextRaw.startsWith('//') ? nextRaw : '/';
 
   useEffect(() => {
     if (isLoading) return;
-    if (customer) {
-      router.replace(next);
-      return;
-    }
-    openLogin({ next });
-    // Stay on a normal storefront page under the dialog
-    router.replace(next === '/checkout' ? '/checkout' : '/');
+    let cancelled = false;
+
+    void adminAuthService
+      .me()
+      .then((result) => {
+        if (!cancelled) router.replace(staffHomePath(result.admin.role));
+      })
+      .catch(() => {
+        if (cancelled) return;
+        if (customer) {
+          router.replace(next);
+          return;
+        }
+        openLogin({ next });
+        router.replace(next === '/checkout' ? '/checkout' : '/');
+      });
+
+    return () => {
+      cancelled = true;
+    };
   }, [customer, isLoading, next, openLogin, router]);
 
   return (
@@ -29,7 +44,7 @@ function LoginRedirect() {
   );
 }
 
-export default function CustomerLoginPage() {
+export default function LoginPage() {
   return (
     <Suspense
       fallback={

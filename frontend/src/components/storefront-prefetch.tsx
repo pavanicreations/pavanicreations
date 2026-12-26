@@ -12,7 +12,7 @@ export function StorefrontPrefetch() {
   const warmedRef = useRef(false);
 
   useEffect(() => {
-    if (pathname.startsWith('/admin')) return;
+    if (pathname.startsWith('/admin') || pathname.startsWith('/store')) return;
     if (warmedRef.current) return;
     warmedRef.current = true;
 

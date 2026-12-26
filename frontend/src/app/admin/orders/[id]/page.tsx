@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { use, useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
 import { getApiErrorMessage } from '@/lib/api-error';
 import { refreshAdminOrderLists } from '@/lib/refresh-admin-order-lists';
@@ -37,6 +37,7 @@ import {
   AdminFormSelect,
   AdminFormTextarea,
 } from '@/components/admin/admin-detail';
+import { staffBasePath } from '@/lib/staff-paths';
 
 const STATUS_OPTIONS = [
   'PLACED', 'PAYMENT_PENDING', 'CONFIRMED', 'SHIPPED', 'IN_TRANSIT',
@@ -101,7 +102,11 @@ function allowedStatusOptions(
 }
 
 /** Orders list URL for a status tab; keeps filters from a previous returnTo when present. */
-function ordersListHrefForStatus(orderStatus: string, preserveFrom?: string | null): string {
+function ordersListHrefForStatus(
+  ordersBase: string,
+  orderStatus: string,
+  preserveFrom?: string | null,
+): string {
   const params = new URLSearchParams();
   if (orderStatus) params.set('status', orderStatus);
   if (preserveFrom) {
@@ -116,15 +121,19 @@ function ordersListHrefForStatus(orderStatus: string, preserveFrom?: string | nu
     }
   }
   const qs = params.toString();
-  return qs ? `/admin/orders?${qs}` : '/admin/orders';
+  return qs ? `${ordersBase}?${qs}` : ordersBase;
 }
 
-function isSafeAdminReturnTo(value: string | null): value is string {
-  return Boolean(value && value.startsWith('/admin/') && !value.startsWith('//'));
+function isSafeStaffReturnTo(value: string | null): value is string {
+  return Boolean(
+    value &&
+      (value.startsWith('/admin/') || value.startsWith('/store/')) &&
+      !value.startsWith('//'),
+  );
 }
 
-function isOrdersListReturnTo(value: string): boolean {
-  return value === '/admin/orders' || value.startsWith('/admin/orders?');
+function isOrdersListReturnTo(value: string, ordersBase: string): boolean {
+  return value === ordersBase || value.startsWith(`${ordersBase}?`);
 }
 
 const emptyAddress: ShippingAddress = {
@@ -139,6 +148,9 @@ const emptyAddress: ShippingAddress = {
 
 export default function AdminOrderDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
+  const pathname = usePathname();
+  const ordersBase = `${staffBasePath(pathname)}/orders`;
+  const dispatchesBase = `${staffBasePath(pathname)}/dispatches`;
   const router = useRouter();
   const searchParams = useSearchParams();
   const queryClient = useQueryClient();
@@ -244,11 +256,11 @@ export default function AdminOrderDetailPage({ params }: { params: Promise<{ id:
       const previousReturnTo = searchParams.get('returnTo');
       const cameFromOrdersList =
         !previousReturnTo ||
-        (isSafeAdminReturnTo(previousReturnTo) && isOrdersListReturnTo(previousReturnTo));
+        (isSafeStaffReturnTo(previousReturnTo) && isOrdersListReturnTo(previousReturnTo, ordersBase));
       if (cameFromOrdersList && status && order && status !== order.status) {
-        const nextReturnTo = ordersListHrefForStatus(status, previousReturnTo);
+        const nextReturnTo = ordersListHrefForStatus(ordersBase, status, previousReturnTo);
         router.replace(
-          `/admin/orders/${id}?returnTo=${encodeURIComponent(nextReturnTo)}`,
+          `${ordersBase}/${id}?returnTo=${encodeURIComponent(nextReturnTo)}`,
           { scroll: false },
         );
       }
@@ -351,16 +363,16 @@ export default function AdminOrderDetailPage({ params }: { params: Promise<{ id:
   const returnTo = searchParams.get('returnTo');
   const backHref = (() => {
     // Dispatches / other admin surfaces keep their return path
-    if (isSafeAdminReturnTo(returnTo) && !isOrdersListReturnTo(returnTo)) return returnTo;
+    if (isSafeStaffReturnTo(returnTo) && !isOrdersListReturnTo(returnTo, ordersBase)) return returnTo;
     const effectiveStatus = status || order.status;
     // Any status change → follow that tab (not the old filter / All)
     if (effectiveStatus && effectiveStatus !== order.status) {
-      return ordersListHrefForStatus(effectiveStatus, returnTo);
+      return ordersListHrefForStatus(ordersBase, effectiveStatus, returnTo);
     }
-    if (isSafeAdminReturnTo(returnTo) && isOrdersListReturnTo(returnTo)) return returnTo;
-    return ordersListHrefForStatus(order.status, returnTo);
+    if (isSafeStaffReturnTo(returnTo) && isOrdersListReturnTo(returnTo, ordersBase)) return returnTo;
+    return ordersListHrefForStatus(ordersBase, order.status, returnTo);
   })();
-  const backLabel = backHref.startsWith('/admin/dispatches')
+  const backLabel = backHref.startsWith(dispatchesBase)
     ? 'Back to Dispatches'
     : 'Back to Orders';
 

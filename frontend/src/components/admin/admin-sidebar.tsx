@@ -14,6 +14,7 @@ import {
   Copy,
   Clapperboard,
   Settings,
+  KeyRound,
   LogOut,
   Menu,
   X,
@@ -26,6 +27,7 @@ import { cn } from '@/lib/utils';
 import { adminAuthService, adminCategoryService, adminDashboardService, adminOrderService, adminProductService } from '@/services/admin.service';
 import { toast } from 'sonner';
 import { isStoreManagerPathAllowed, useAdminMe, useVisibleStores } from '@/lib/use-admin-me';
+import { STAFF_LOGIN_PATH, staffBasePath, toStaffPath } from '@/lib/staff-paths';
 
 const navItems = [
   { href: '/admin', label: 'Dashboard', icon: LayoutDashboard, prefetchKey: 'dashboard-stats' as const },
@@ -41,6 +43,7 @@ const navItems = [
   { href: '/admin/reviews', label: 'Reviews', icon: Star, prefetchKey: 'admin-reviews' as const },
   { href: '/admin/showcase', label: 'Pavani Showcase', icon: Clapperboard, prefetchKey: 'admin-categories' as const },
   { href: '/admin/settings', label: 'Settings', icon: Settings, prefetchKey: 'admin-banners' as const },
+  { href: '/admin/password', label: 'Password', icon: KeyRound, prefetchKey: 'admin-banners' as const },
 ];
 
 export function AdminSidebar() {
@@ -52,11 +55,13 @@ export function AdminSidebar() {
   const { isStoreManager } = useAdminMe();
   const { data: visibleStores } = useVisibleStores(isStoreManager);
   const managerStoreName = isStoreManager ? visibleStores?.[0]?.name : undefined;
-  const visibleNavItems = isStoreManager
+  const ordersHref = `${staffBasePath(pathname)}/orders`;
+  const visibleNavItems = (isStoreManager
     ? navItems.filter((item) => isStoreManagerPathAllowed(item.href))
-    : navItems;
+    : navItems
+  ).map((item) => ({ ...item, href: toStaffPath(pathname, item.href) }));
 
-  if (pathname === '/admin/login') return null;
+  if (pathname === STAFF_LOGIN_PATH) return null;
 
   const prefetchPage = (key: (typeof navItems)[number]['prefetchKey']) => {
     switch (key) {
@@ -103,15 +108,15 @@ export function AdminSidebar() {
   const handleLogout = async () => {
     try {
       await adminAuthService.logout();
-      router.push('/admin/login');
+      router.push(STAFF_LOGIN_PATH);
       toast.success('Logged out');
     } catch {
-      router.push('/admin/login');
+      router.push(STAFF_LOGIN_PATH);
     }
   };
 
   const isActive = (href: string) =>
-    pathname === href || (href !== '/admin' && pathname.startsWith(href));
+    pathname === href || (href !== '/admin' && href !== '/store' && pathname.startsWith(href));
 
   return (
     <>
@@ -150,24 +155,24 @@ export function AdminSidebar() {
             const active = isActive(item.href);
             // Keep status tab / search — list page query, or detail page returnTo
             const href =
-              item.href === '/admin/orders'
+              item.href === ordersHref
                 ? (() => {
-                    if (pathname === '/admin/orders') {
+                    if (pathname === ordersHref) {
                       const qs = searchParams.toString();
-                      return qs ? `/admin/orders?${qs}` : '/admin/orders';
+                      return qs ? `${ordersHref}?${qs}` : ordersHref;
                     }
-                    if (pathname.startsWith('/admin/orders/')) {
+                    if (pathname.startsWith(`${ordersHref}/`)) {
                       const returnTo = searchParams.get('returnTo');
                       if (
                         returnTo &&
-                        returnTo.startsWith('/admin/') &&
+                        (returnTo.startsWith('/admin/') || returnTo.startsWith('/store/')) &&
                         !returnTo.startsWith('//') &&
-                        (returnTo === '/admin/orders' || returnTo.startsWith('/admin/orders?'))
+                        (returnTo === ordersHref || returnTo.startsWith(`${ordersHref}?`))
                       ) {
                         return returnTo;
                       }
                     }
-                    return '/admin/orders';
+                    return ordersHref;
                   })()
                 : item.href;
             return (

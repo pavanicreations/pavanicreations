@@ -34,13 +34,13 @@ function buildPasswordUpdatedEmail(input: {
   const name = escapeHtml(input.adminName.split(' ')[0] || input.adminName || 'Admin');
   const email = escapeHtml(input.adminEmail);
   const password = escapeHtml(input.newPassword);
-  const loginUrl = `${env.FRONTEND_URL.replace(/\/$/, '')}/admin/login`;
-  const subject = 'Your Pavani Creations admin password was updated';
+  const loginUrl = `${env.FRONTEND_URL.replace(/\/$/, '')}/login`;
+  const subject = 'Your Pavani Creations password was updated';
 
   const text = [
     `Hi ${input.adminName || 'Admin'},`,
     '',
-    'Your admin password has been updated successfully.',
+    'Your password has been updated successfully.',
     '',
     `Email: ${input.adminEmail}`,
     `Updated password: ${input.newPassword}`,
@@ -61,17 +61,17 @@ function buildPasswordUpdatedEmail(input: {
           <tr>
             <td style="padding:28px 28px 8px;">
               <p style="margin:0;color:#b8944a;font-size:12px;letter-spacing:0.12em;text-transform:uppercase;">Pavani Creations</p>
-              <h1 style="margin:10px 0 0;color:#1c1612;font-size:22px;font-weight:normal;">Admin password updated</h1>
+              <h1 style="margin:10px 0 0;color:#1c1612;font-size:22px;font-weight:normal;">Password updated</h1>
             </td>
           </tr>
           <tr>
             <td style="padding:8px 28px 24px;color:#5c4c3f;font-size:15px;line-height:1.6;">
               <p style="margin:0;">Hi ${name},</p>
-              <p style="margin:12px 0 0;">Your admin password has been updated successfully. Keep this email for your records.</p>
+              <p style="margin:12px 0 0;">Your password has been updated successfully. Keep this email for your records.</p>
               <table role="presentation" width="100%" style="margin:20px 0;background:#faf6ef;border:1px solid #efe8dc;">
                 <tr>
                   <td style="padding:16px;">
-                    <p style="margin:0;color:#8a7a6b;font-size:12px;letter-spacing:0.08em;text-transform:uppercase;">Admin email</p>
+                    <p style="margin:0;color:#8a7a6b;font-size:12px;letter-spacing:0.08em;text-transform:uppercase;">Email</p>
                     <p style="margin:6px 0 0;color:#1c1612;font-size:15px;">${email}</p>
                     <p style="margin:16px 0 0;color:#8a7a6b;font-size:12px;letter-spacing:0.08em;text-transform:uppercase;">Updated password</p>
                     <p style="margin:6px 0 0;color:#1c1612;font-size:18px;font-family:ui-monospace,Menlo,monospace;letter-spacing:0.04em;">${password}</p>
@@ -79,7 +79,7 @@ function buildPasswordUpdatedEmail(input: {
                 </tr>
               </table>
               <p style="margin:0;">
-                <a href="${escapeHtml(loginUrl)}" style="display:inline-block;padding:12px 20px;background:#1c1612;color:#f7efe3;text-decoration:none;font-size:13px;">Go to admin login</a>
+                <a href="${escapeHtml(loginUrl)}" style="display:inline-block;padding:12px 20px;background:#1c1612;color:#f7efe3;text-decoration:none;font-size:13px;">Sign in</a>
               </p>
               <p style="margin:18px 0 0;color:#8a7a6b;font-size:13px;">If you did not make this change, contact support immediately.</p>
             </td>
@@ -209,6 +209,107 @@ export class AuthService {
     }
 
     return { emailSent, email: admin.email };
+  }
+
+  async forgotPassword(email: string): Promise<{ message: string; resetUrl?: string }> {
+    const normalizedEmail = email.trim().toLowerCase();
+    const message = 'If an account exists for that email, we sent a reset link.';
+
+    const admin = await prisma.admin.findFirst({
+      where: { email: normalizedEmail, isActive: true, deletedAt: null },
+    });
+    const customer = admin
+      ? null
+      : await prisma.customer.findFirst({
+          where: { loginEmail: normalizedEmail, deletedAt: null },
+        });
+
+    if (!admin && !customer) {
+      return { message };
+    }
+
+    const kind = admin ? 'admin' : 'customer';
+    const accountId = admin?.id ?? customer!.id;
+    const fingerprint = (admin?.passwordHash ?? customer?.passwordHash ?? 'none').slice(0, 16);
+    const token = jwt.sign(
+      { purpose: 'password-reset', kind, sub: accountId, fp: fingerprint },
+      env.JWT_ACCESS_SECRET,
+      { expiresIn: '1h' },
+    );
+    const resetUrl = `${env.FRONTEND_URL.replace(/\/$/, '')}/reset-password?token=${encodeURIComponent(token)}`;
+    const name = admin?.name || customer?.name || 'there';
+
+    const emailSent = await emailService.send({
+      to: normalizedEmail,
+      subject: 'Reset your Pavani Creations password',
+      text: [
+        `Hi ${name},`,
+        '',
+        'Use this link to reset your password. It expires in 1 hour.',
+        resetUrl,
+        '',
+        'If you did not ask for this, you can ignore this email.',
+      ].join('\n'),
+      html: `<p>Hi ${escapeHtml(name)},</p>
+<p>Use this link to reset your password. It expires in 1 hour.</p>
+<p><a href="${escapeHtml(resetUrl)}">Reset password</a></p>
+<p>If you did not ask for this, you can ignore this email.</p>`,
+    });
+
+    if (!emailSent) {
+      logger.warn('Password reset email was not sent', { email: normalizedEmail, kind });
+      if (env.NODE_ENV === 'development') {
+        return { message, resetUrl };
+      }
+    }
+
+    return { message };
+  }
+
+  async resetPassword(token: string, newPassword: string): Promise<void> {
+    let payload: { purpose?: string; kind?: string; sub?: string; fp?: string };
+    try {
+      payload = jwt.verify(token, env.JWT_ACCESS_SECRET) as typeof payload;
+    } catch {
+      throw new ApiError(400, 'This reset link is invalid or has expired');
+    }
+
+    if (payload.purpose !== 'password-reset' || !payload.sub || !payload.kind) {
+      throw new ApiError(400, 'This reset link is invalid or has expired');
+    }
+
+    const passwordHash = await bcrypt.hash(newPassword, 12);
+
+    if (payload.kind === 'admin') {
+      const admin = await prisma.admin.findFirst({
+        where: { id: payload.sub, isActive: true, deletedAt: null },
+      });
+      if (!admin || admin.passwordHash.slice(0, 16) !== payload.fp) {
+        throw new ApiError(400, 'This reset link is invalid or has expired');
+      }
+      await prisma.admin.update({
+        where: { id: admin.id },
+        data: { passwordHash },
+      });
+      return;
+    }
+
+    if (payload.kind === 'customer') {
+      const customer = await prisma.customer.findFirst({
+        where: { id: payload.sub, deletedAt: null },
+      });
+      const fingerprint = (customer?.passwordHash ?? 'none').slice(0, 16);
+      if (!customer || fingerprint !== payload.fp) {
+        throw new ApiError(400, 'This reset link is invalid or has expired');
+      }
+      await prisma.customer.update({
+        where: { id: customer.id },
+        data: { passwordHash },
+      });
+      return;
+    }
+
+    throw new ApiError(400, 'This reset link is invalid or has expired');
   }
 
   async refresh(refreshToken: string): Promise<{ accessToken: string; refreshToken: string }> {

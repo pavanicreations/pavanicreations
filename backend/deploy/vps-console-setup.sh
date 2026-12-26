@@ -133,6 +133,9 @@ chmod 600 "${APP_DIR}/.env"
 echo "==> npm install..."
 HUSKY=0 npm ci --include=dev
 
+echo "==> Blocking destructive Prisma commands on production..."
+bash scripts/install-prisma-guard.sh
+
 echo "==> Database migrate..."
 npm run prisma:generate
 npm run prisma:migrate:deploy

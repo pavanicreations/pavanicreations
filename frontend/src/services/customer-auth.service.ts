@@ -24,4 +24,10 @@ export const customerAuthService = {
   logout: () => apiPost<null>('/customer-auth/logout'),
 
   logoutAll: () => apiPost<null>('/customer-auth/logout-all'),
+
+  changePassword: (data: {
+    currentPassword?: string;
+    newPassword: string;
+    confirmPassword: string;
+  }) => apiPost<null>('/customer-auth/change-password', data),
 };

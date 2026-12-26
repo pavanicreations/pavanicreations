@@ -3,7 +3,7 @@ import cors from 'cors';
 import helmet from 'helmet';
 import compression from 'compression';
 import cookieParser from 'cookie-parser';
-import { env, isDevelopment } from '@/config/env';
+import { env, isAllowedFrontendOrigin, isDevelopment } from '@/config/env';
 import { logger } from '@/utils/logger';
 import { errorHandler, notFoundHandler } from '@/middleware/validate';
 import { UPLOADS_DIR } from '@/integrations/local-storage.service';
@@ -52,7 +52,7 @@ export function createApp(): Application {
           callback(null, true);
           return;
         }
-        if (origin === env.FRONTEND_URL) {
+        if (isAllowedFrontendOrigin(origin)) {
           callback(null, true);
           return;
         }

@@ -2,7 +2,7 @@ import type { Server as HttpServer } from 'http';
 import { Server } from 'socket.io';
 import * as cookie from 'cookie';
 import jwt from 'jsonwebtoken';
-import { env, isDevelopment } from '@/config/env';
+import { env, isAllowedFrontendOrigin, isDevelopment } from '@/config/env';
 import { logger } from '@/utils/logger';
 import type { JwtPayload } from '@/middleware/auth';
 import { setSocketServer } from '@/realtime/emitter';
@@ -54,7 +54,7 @@ export function initSocketServer(httpServer: HttpServer): Server {
           callback(null, true);
           return;
         }
-        if (origin === env.FRONTEND_URL || (isDevelopment && isAllowedDevOrigin(origin))) {
+        if (isAllowedFrontendOrigin(origin) || (isDevelopment && isAllowedDevOrigin(origin))) {
           callback(null, true);
           return;
         }

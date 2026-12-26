@@ -57,5 +57,26 @@ export const env = parsed.data;
 
 export const apiBaseUrl = env.API_URL || `http://localhost:${env.PORT}`;
 
+/** Storefront origins allowed for browser API/socket calls, including www and apex. */
+export function allowedFrontendOrigins(): string[] {
+  const primary = env.FRONTEND_URL.replace(/\/$/, '');
+  const origins = new Set<string>([primary]);
+  try {
+    const url = new URL(primary);
+    if (url.hostname.startsWith('www.')) {
+      origins.add(`${url.protocol}//${url.hostname.slice(4)}`);
+    } else if (url.hostname.includes('.')) {
+      origins.add(`${url.protocol}//www.${url.hostname}`);
+    }
+  } catch {
+    // Keep the configured FRONTEND_URL if it is not a parseable URL.
+  }
+  return [...origins];
+}
+
+export function isAllowedFrontendOrigin(origin: string): boolean {
+  return allowedFrontendOrigins().includes(origin.replace(/\/$/, ''));
+}
+
 export const isProduction = env.NODE_ENV === 'production';
 export const isDevelopment = env.NODE_ENV === 'development';

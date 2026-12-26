@@ -9,13 +9,16 @@ set -euo pipefail
 APP_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$APP_DIR"
 
-PRISMA="node node_modules/prisma/build/index.js"
+PRISMA="bash scripts/prisma-guard.sh"
 FAILED="20260721103000_add_order_status_placed"
 
 if [[ ! -f node_modules/prisma/build/index.js ]]; then
   echo "==> Installing dependencies (prisma CLI missing)..."
   env -u NODE_ENV HUSKY=0 npm ci --include=dev
 fi
+
+echo "==> Blocking destructive Prisma commands on production..."
+bash scripts/install-prisma-guard.sh
 
 echo "==> Mark failed migration as rolled back: ${FAILED}"
 $PRISMA migrate resolve --rolled-back "$FAILED"
