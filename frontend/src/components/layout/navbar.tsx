@@ -512,10 +512,10 @@ export function Navbar() {
                     closeMobileMenu();
                     openChangePassword();
                   }}
-                  className="flex w-full items-center justify-center gap-2 rounded-md border border-beige bg-white px-3 py-3 text-sm font-medium text-charcoal"
+                  className="flex w-full items-center justify-center gap-1 rounded-md border border-beige bg-white px-1.5 py-1.5 font-medium text-charcoal"
                 >
-                  <KeyRound className="h-4 w-4 shrink-0" strokeWidth={1.75} />
-                  Change password
+                  <KeyRound className="h-3 w-3 shrink-0" strokeWidth={1.75} />
+                  <span className="text-[11px] leading-none">Change password</span>
                 </button>
                 <button
                   type="button"
