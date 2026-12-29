@@ -1,6 +1,6 @@
 import { timingSafeEqual } from 'crypto';
 import { NextResponse } from 'next/server';
-import { API_BASE_URL } from '@/lib/api-origin';
+import { API_BASE_URL, SITE_URL } from '@/lib/api-origin';
 
 const RETURN_COOKIE = 'pavani_google_return';
 
@@ -22,8 +22,22 @@ function safeReturnPath(raw: string | undefined): string {
   }
 }
 
+function publicOrigin(request: Request): string {
+  const forwardedHost = request.headers.get('x-forwarded-host')?.split(',')[0]?.trim();
+  const host = forwardedHost || request.headers.get('host')?.trim();
+  const proto = request.headers.get('x-forwarded-proto')?.split(',')[0]?.trim() || 'https';
+  if (host && !/^localhost(?::\d+)?$/i.test(host) && !/^127\.0\.0\.1(?::\d+)?$/.test(host)) {
+    return `${proto}://${host}`;
+  }
+  try {
+    return new URL(SITE_URL).origin;
+  } catch {
+    return 'https://pavanicreations.com';
+  }
+}
+
 function failRedirect(request: Request, path: string) {
-  const url = new URL(path, request.url);
+  const url = new URL(path, publicOrigin(request));
   url.searchParams.set('google_error', '1');
   const response = NextResponse.redirect(url, 303);
   response.cookies.set(RETURN_COOKIE, '', { path: '/', maxAge: 0 });
@@ -39,10 +53,7 @@ function readSetCookies(headers: Headers): string[] {
 function withSharedCookieDomain(cookie: string): string {
   if (/;\s*domain=/i.test(cookie)) return cookie;
   try {
-    const host = new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://pavanicreations.com').hostname.replace(
-      /^www\./,
-      '',
-    );
+    const host = new URL(SITE_URL).hostname.replace(/^www\./, '');
     if (!host || host === 'localhost' || host === '127.0.0.1') return cookie;
     if (process.env.NODE_ENV !== 'production') return cookie;
     return `${cookie}; Domain=${host}`;
@@ -94,7 +105,7 @@ export async function POST(request: Request) {
       return failRedirect(request, returnPath);
     }
 
-    const response = NextResponse.redirect(new URL(returnPath, request.url), 303);
+    const response = NextResponse.redirect(new URL(returnPath, publicOrigin(request)), 303);
     for (const cookie of readSetCookies(apiRes.headers)) {
       response.headers.append('Set-Cookie', withSharedCookieDomain(cookie));
     }
@@ -106,5 +117,5 @@ export async function POST(request: Request) {
 }
 
 export async function GET(request: Request) {
-  return NextResponse.redirect(new URL('/', request.url), 303);
+  return NextResponse.redirect(new URL('/', publicOrigin(request)), 303);
 }

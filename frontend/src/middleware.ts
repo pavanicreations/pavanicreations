@@ -5,6 +5,7 @@ import type { NextRequest } from 'next/server';
 export function middleware(request: NextRequest) {
   if (request.method !== 'POST') return NextResponse.next();
   if (request.nextUrl.pathname.startsWith('/api/')) return NextResponse.next();
+  if (request.nextUrl.pathname === '/auth/google/callback') return NextResponse.next();
 
   const contentType = request.headers.get('content-type') || '';
   if (!contentType.includes('application/x-www-form-urlencoded')) {
@@ -12,7 +13,7 @@ export function middleware(request: NextRequest) {
   }
 
   const url = request.nextUrl.clone();
-  url.pathname = '/api/auth/google/callback';
+  url.pathname = '/auth/google/callback';
   url.search = '';
   return NextResponse.rewrite(url);
 }
