@@ -10,15 +10,28 @@ const GSI_SRC = 'https://accounts.google.com/gsi/client';
 
 type GoogleCredentialResponse = { credential?: string };
 
+type GoogleButtonText = 'signin_with' | 'signup_with' | 'continue_with';
+
 type GoogleIdApi = {
   initialize: (config: {
     client_id: string;
     callback: (response: GoogleCredentialResponse) => void;
     ux_mode?: 'popup' | 'redirect';
     auto_select?: boolean;
-    use_fedcm_for_prompt?: boolean;
+    cancel_on_tap_outside?: boolean;
   }) => void;
-  prompt: (momentListener?: (notification: { isNotDisplayed: () => boolean; isSkippedMoment: () => boolean; getNotDisplayedReason?: () => string }) => void) => void;
+  renderButton: (
+    parent: HTMLElement,
+    options: {
+      type?: 'standard' | 'icon';
+      theme?: 'outline' | 'filled_blue' | 'filled_black';
+      size?: 'large' | 'medium' | 'small';
+      text?: GoogleButtonText | 'signin';
+      shape?: 'rectangular' | 'pill' | 'circle' | 'square';
+      logo_alignment?: 'left' | 'center';
+      width?: number;
+    },
+  ) => void;
   cancel: () => void;
 };
 
@@ -73,9 +86,13 @@ function GoogleLogo({ className }: { className?: string }) {
   );
 }
 
+function buttonWidth(parent: HTMLElement) {
+  return Math.min(400, Math.max(240, Math.round(parent.getBoundingClientRect().width) || 320));
+}
+
 type GoogleSignInButtonProps = {
   onCredential: (credential: string) => void;
-  text?: 'signin_with' | 'signup_with' | 'continue_with';
+  text?: GoogleButtonText;
   disabled?: boolean;
 };
 
@@ -86,36 +103,70 @@ export function GoogleSignInButton({
 }: GoogleSignInButtonProps) {
   const onCredentialRef = useRef(onCredential);
   onCredentialRef.current = onCredential;
-  const readyRef = useRef(false);
+  const containerRef = useRef<HTMLDivElement>(null);
   const [booting, setBooting] = useState(Boolean(GOOGLE_CLIENT_ID));
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
     if (!GOOGLE_CLIENT_ID) {
-      readyRef.current = false;
       setBooting(false);
+      setReady(false);
       return;
     }
 
     let cancelled = false;
+    let observer: ResizeObserver | null = null;
     setBooting(true);
+    setReady(false);
+
+    const render = () => {
+      const googleId = getGoogleId();
+      const parent = containerRef.current;
+      if (!googleId || !parent) return false;
+
+      googleId.initialize({
+        client_id: GOOGLE_CLIENT_ID,
+        callback: (response) => {
+          if (response.credential) onCredentialRef.current(response.credential);
+        },
+        ux_mode: 'popup',
+        auto_select: false,
+        cancel_on_tap_outside: true,
+      });
+
+      parent.replaceChildren();
+      googleId.renderButton(parent, {
+        type: 'standard',
+        theme: 'outline',
+        size: 'large',
+        text,
+        shape: 'rectangular',
+        logo_alignment: 'center',
+        width: buttonWidth(parent),
+      });
+      return true;
+    };
 
     void loadGoogleScript()
       .then(() => {
         if (cancelled) return;
-        const googleId = getGoogleId();
-        if (!googleId) throw new Error('Google API missing');
+        if (!render()) throw new Error('Google API missing');
+        setReady(true);
 
-        googleId.initialize({
-          client_id: GOOGLE_CLIENT_ID,
-          callback: (response) => {
-            if (response.credential) onCredentialRef.current(response.credential);
-          },
-          use_fedcm_for_prompt: true,
+        const parent = containerRef.current;
+        if (!parent || typeof ResizeObserver === 'undefined') return;
+        let lastWidth = buttonWidth(parent);
+        observer = new ResizeObserver(() => {
+          if (cancelled || !containerRef.current) return;
+          const nextWidth = buttonWidth(containerRef.current);
+          if (Math.abs(nextWidth - lastWidth) < 2) return;
+          lastWidth = nextWidth;
+          render();
         });
-        readyRef.current = true;
+        observer.observe(parent);
       })
       .catch(() => {
-        readyRef.current = false;
+        if (!cancelled) setReady(false);
       })
       .finally(() => {
         if (!cancelled) setBooting(false);
@@ -123,13 +174,14 @@ export function GoogleSignInButton({
 
     return () => {
       cancelled = true;
+      observer?.disconnect();
       try {
         getGoogleId()?.cancel();
       } catch {
         /* ignore */
       }
     };
-  }, []);
+  }, [text]);
 
   const label =
     text === 'signup_with'
@@ -138,41 +190,47 @@ export function GoogleSignInButton({
         ? 'Sign in with Google'
         : 'Continue with Google';
 
-  const handleClick = () => {
+  const handleFallbackClick = () => {
     if (!GOOGLE_CLIENT_ID) {
       toast.error(
         'Add NEXT_PUBLIC_GOOGLE_CLIENT_ID in frontend/.env (and GOOGLE_CLIENT_ID in backend) to enable Google login.',
       );
       return;
     }
-
-    const googleId = getGoogleId();
-    if (!readyRef.current || !googleId) {
-      toast.error('Google Sign-In is unavailable right now. Please use email.');
-      return;
-    }
-
-    googleId.prompt((notification) => {
-      if (notification.isNotDisplayed() || notification.isSkippedMoment()) {
-        toast.error('Google Sign-In was blocked or closed. Please try again.');
-      }
-    });
+    toast.error('Google Sign-In is unavailable right now. Please use email.');
   };
 
   return (
-    <button
-      type="button"
-      disabled={disabled || booting}
-      onClick={handleClick}
+    <div
       className={cn(
-        'flex h-10 w-full items-center justify-center gap-3 rounded-md border border-[#dadce0] bg-white px-4 text-sm font-medium text-[#3c4043] shadow-sm transition-colors',
-        'hover:bg-[#f8f9fa] hover:shadow',
-        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4285f4]/35',
-        'disabled:cursor-not-allowed disabled:opacity-60',
+        'relative h-10 w-full',
+        disabled && 'pointer-events-none opacity-60',
       )}
     >
-      <GoogleLogo className="h-5 w-5 shrink-0" />
-      <span>{booting ? 'Loading Google…' : label}</span>
-    </button>
+      <div
+        ref={containerRef}
+        className={cn(
+          'flex h-10 w-full items-center justify-center',
+          '[&>div]:!h-10 [&>div]:!w-full',
+          '[&_iframe]:!m-0 [&_iframe]:!h-10 [&_iframe]:!w-full',
+        )}
+      />
+      {!ready ? (
+        <button
+          type="button"
+          disabled={disabled || booting}
+          onClick={handleFallbackClick}
+          className={cn(
+            'absolute inset-0 flex h-10 w-full items-center justify-center gap-3 rounded border border-[#747775] bg-white px-3 text-sm font-medium text-[#1f1f1f]',
+            'hover:bg-[#f8f9fa]',
+            'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4285f4]/35',
+            'disabled:cursor-not-allowed disabled:opacity-60',
+          )}
+        >
+          <GoogleLogo className="h-[18px] w-[18px] shrink-0" />
+          <span>{label}</span>
+        </button>
+      ) : null}
+    </div>
   );
 }

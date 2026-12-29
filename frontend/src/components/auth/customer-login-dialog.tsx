@@ -320,7 +320,7 @@ export function CustomerLoginDialog({
       ? 'Enter your email and we will send a reset link.'
       : isRegister
         ? 'Create an account to track orders and check out faster.'
-        : 'Enter your email or mobile number and password to continue.');
+        : '');
 
   const switchMode = (next: Mode) => {
     setMode(next);
@@ -343,7 +343,11 @@ export function CustomerLoginDialog({
       >
         <DialogHeader className="space-y-1">
           <DialogTitle className="font-serif text-xl text-charcoal sm:text-2xl">{heading}</DialogTitle>
-          <DialogDescription className="text-sm text-brown-light">{subheading}</DialogDescription>
+          {subheading ? (
+            <DialogDescription className="text-sm text-brown-light">{subheading}</DialogDescription>
+          ) : (
+            <DialogDescription className="sr-only">{heading}</DialogDescription>
+          )}
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-3" noValidate>
@@ -453,6 +457,18 @@ export function CustomerLoginDialog({
                 {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               </button>
             </div>
+            {!isRegister ? (
+              <div className="mt-1.5 flex justify-end">
+                <button
+                  type="button"
+                  disabled={submitting}
+                  onClick={() => switchMode('forgot')}
+                  className="text-sm font-medium text-gold-dark underline-offset-2 hover:underline"
+                >
+                  Forgot password
+                </button>
+              </div>
+            ) : null}
           </div>
 
           <Button type="submit" variant="gold" className="h-10 w-full" disabled={submitting}>
@@ -516,15 +532,6 @@ export function CustomerLoginDialog({
                 className="font-medium text-gold-dark underline-offset-2 hover:underline"
               >
                 Register
-              </button>
-              {' · '}
-              <button
-                type="button"
-                disabled={submitting}
-                onClick={() => switchMode('forgot')}
-                className="font-medium text-gold-dark underline-offset-2 hover:underline"
-              >
-                Forgot password
               </button>
             </>
           )}
