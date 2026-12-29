@@ -12,6 +12,7 @@ import {
   type ReactNode,
 } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
+import { toast } from 'sonner';
 import {
   customerAuthService,
   type StoreCustomer,
@@ -156,6 +157,17 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
     loginOnVerifiedRef.current = options?.onVerified ?? null;
     setLoginOpen(true);
   }, [isAdmin]);
+
+  useEffect(() => {
+    if (isAdmin || typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('google_error') !== '1') return;
+    toast.error('Google sign-in did not finish. Please try again.');
+    openLogin();
+    params.delete('google_error');
+    const query = params.toString();
+    router.replace(query ? `${pathname}?${query}` : pathname);
+  }, [isAdmin, openLogin, pathname, router]);
 
   const openChangePassword = useCallback(() => {
     if (isAdmin) return;

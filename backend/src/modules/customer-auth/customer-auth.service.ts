@@ -16,11 +16,25 @@ const BCRYPT_ROUNDS = 12;
 /** Compared against when the email is unknown so response time does not reveal valid accounts. */
 const DUMMY_PASSWORD_HASH = bcrypt.hashSync('not-a-real-password', BCRYPT_ROUNDS);
 
+function customerCookieDomain(): string | undefined {
+  if (env.NODE_ENV !== 'production') return undefined;
+  try {
+    const host = new URL(env.FRONTEND_URL).hostname.replace(/^www\./, '');
+    if (!host || host === 'localhost' || host === '127.0.0.1') return undefined;
+    return host;
+  } catch {
+    return undefined;
+  }
+}
+
+const COOKIE_DOMAIN = customerCookieDomain();
+
 const COOKIE_OPTIONS = {
   httpOnly: true,
   secure: env.NODE_ENV === 'production',
   sameSite: 'lax' as const,
   path: '/',
+  ...(COOKIE_DOMAIN ? { domain: COOKIE_DOMAIN } : {}),
 };
 
 type SessionMeta = { userAgent?: string; ipAddress?: string };

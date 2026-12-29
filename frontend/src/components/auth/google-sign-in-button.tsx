@@ -15,8 +15,9 @@ type GoogleButtonText = 'signin_with' | 'signup_with' | 'continue_with';
 type GoogleIdApi = {
   initialize: (config: {
     client_id: string;
-    callback: (response: GoogleCredentialResponse) => void;
+    callback?: (response: GoogleCredentialResponse) => void;
     ux_mode?: 'popup' | 'redirect';
+    login_uri?: string;
     auto_select?: boolean;
     cancel_on_tap_outside?: boolean;
   }) => void;
@@ -90,6 +91,22 @@ function buttonWidth(parent: HTMLElement) {
   return Math.min(400, Math.max(240, Math.round(parent.getBoundingClientRect().width) || 320));
 }
 
+const GOOGLE_RETURN_COOKIE = 'pavani_google_return';
+
+/** iOS requires redirect mode; mobile popup often closes after account selection. */
+function needsGoogleRedirectUx() {
+  if (typeof window === 'undefined') return false;
+  const ua = navigator.userAgent || '';
+  if (/iPhone|iPad|iPod|Android/i.test(ua)) return true;
+  if (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) return true;
+  return window.matchMedia('(max-width: 639px) and (pointer: coarse)').matches;
+}
+
+function rememberGoogleReturnPath() {
+  const path = `${window.location.pathname}${window.location.search}` || '/';
+  document.cookie = `${GOOGLE_RETURN_COOKIE}=${encodeURIComponent(path)}; Path=/; SameSite=Lax; Max-Age=600`;
+}
+
 type GoogleSignInButtonProps = {
   onCredential: (credential: string) => void;
   text?: GoogleButtonText;
@@ -124,12 +141,17 @@ export function GoogleSignInButton({
       const parent = containerRef.current;
       if (!googleId || !parent) return false;
 
+      const redirectUx = needsGoogleRedirectUx();
+      rememberGoogleReturnPath();
       googleId.initialize({
         client_id: GOOGLE_CLIENT_ID,
-        callback: (response) => {
-          if (response.credential) onCredentialRef.current(response.credential);
-        },
-        ux_mode: 'popup',
+        callback: redirectUx
+          ? undefined
+          : (response) => {
+              if (response.credential) onCredentialRef.current(response.credential);
+            },
+        ux_mode: redirectUx ? 'redirect' : 'popup',
+        login_uri: redirectUx ? window.location.origin : undefined,
         auto_select: false,
         cancel_on_tap_outside: true,
       });
@@ -203,17 +225,13 @@ export function GoogleSignInButton({
   return (
     <div
       className={cn(
-        'relative h-10 w-full',
+        'relative isolate z-0 min-h-12 w-full pb-1',
         disabled && 'pointer-events-none opacity-60',
       )}
     >
       <div
         ref={containerRef}
-        className={cn(
-          'flex h-10 w-full items-center justify-center',
-          '[&>div]:!h-10 [&>div]:!w-full',
-          '[&_iframe]:!m-0 [&_iframe]:!h-10 [&_iframe]:!w-full',
-        )}
+        className="flex min-h-11 w-full items-center justify-center [&>div]:w-full"
       />
       {!ready ? (
         <button

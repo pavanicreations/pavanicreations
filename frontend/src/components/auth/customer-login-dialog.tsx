@@ -81,6 +81,8 @@ export function CustomerLoginDialog({
   const [keyboardLifted, setKeyboardLifted] = useState(false);
   const [dropdownStyle, setDropdownStyle] = useState<CSSProperties | undefined>();
   const [isDropdown, setIsDropdown] = useState(false);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
 
   const reset = useCallback(() => {
     setMode('login');
@@ -120,32 +122,56 @@ export function CustomerLoginDialog({
       const width = Math.min(DROPDOWN_WIDTH, window.innerWidth - 24);
       let left = rect.right - width;
       left = Math.max(12, Math.min(left, window.innerWidth - width - 12));
-      // Keep panel fully on-screen with no internal scroll (compact form ~420px).
-      const panelHeight = 440;
+      const maxHeight = window.innerHeight - 24;
+      const measured = panelRef.current?.scrollHeight ?? 440;
+      const panelHeight = Math.min(measured, maxHeight);
       let top = rect.bottom + 10;
       if (top + panelHeight > window.innerHeight - 12) {
         top = Math.max(12, window.innerHeight - panelHeight - 12);
       }
 
       setIsDropdown(true);
-      setDropdownStyle({
-        top,
-        left,
-        width,
-        maxWidth: `min(${DROPDOWN_WIDTH}px, calc(100vw - 1.5rem))`,
-        overflow: 'hidden',
-        transform: 'none',
+      setDropdownStyle((prev) => {
+        const next: CSSProperties = {
+          top,
+          left,
+          width,
+          maxWidth: `min(${DROPDOWN_WIDTH}px, calc(100vw - 1.5rem))`,
+          maxHeight,
+          overflowX: 'hidden',
+          overflowY: 'hidden',
+          transform: 'none',
+        };
+        if (
+          prev &&
+          prev.top === next.top &&
+          prev.left === next.left &&
+          prev.width === next.width &&
+          prev.maxHeight === next.maxHeight &&
+          prev.overflowY === next.overflowY
+        ) {
+          return prev;
+        }
+        return next;
       });
     };
 
     place();
+    const observer =
+      typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => place());
+    if (panelRef.current) observer?.observe(panelRef.current);
     window.addEventListener('resize', place);
     window.addEventListener('scroll', place, true);
     return () => {
+      observer?.disconnect();
       window.removeEventListener('resize', place);
       window.removeEventListener('scroll', place, true);
     };
-  }, [open, dropdownOnDesktop]);
+  }, [open, dropdownOnDesktop, mode]);
+
+  useEffect(() => {
+    bodyRef.current?.scrollTo({ top: 0 });
+  }, [mode, open]);
 
   useEffect(() => {
     if (!open) return;
@@ -331,26 +357,27 @@ export function CustomerLoginDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
+        ref={panelRef}
         overlayClassName={isDropdown ? 'bg-black/20 backdrop-blur-[1px]' : undefined}
         style={isDropdown ? dropdownStyle : undefined}
         className={cn(
-          'max-w-md gap-3 overflow-hidden border-beige bg-cream p-4 transition-[top,left,transform] duration-200 sm:rounded-xl sm:p-5',
-          'max-sm:!max-h-none',
+          'flex max-h-[min(92dvh,720px)] max-w-md flex-col gap-3 overflow-hidden border-beige bg-cream p-4 transition-[top,left,transform] duration-200 sm:rounded-xl sm:p-5',
           keyboardLifted && !isDropdown && 'max-sm:!top-[38%] max-sm:!-translate-y-1/2',
           isDropdown &&
             '!translate-x-0 !translate-y-0 rounded-xl shadow-2xl data-[state=open]:slide-in-from-top-2',
         )}
       >
+        <div ref={bodyRef} className="min-h-0 flex-1 space-y-2 overflow-y-auto overflow-x-hidden pb-1">
         <DialogHeader className="space-y-1">
           <DialogTitle className="font-serif text-xl text-charcoal sm:text-2xl">{heading}</DialogTitle>
           {subheading ? (
-            <DialogDescription className="text-sm text-brown-light">{subheading}</DialogDescription>
+            <DialogDescription className="text-xs leading-snug text-brown-light sm:text-sm">{subheading}</DialogDescription>
           ) : (
             <DialogDescription className="sr-only">{heading}</DialogDescription>
           )}
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="space-y-3" noValidate>
+        <form onSubmit={handleSubmit} className="space-y-2" noValidate>
           {isForgot ? (
             <>
               <div>
@@ -499,8 +526,9 @@ export function CustomerLoginDialog({
         />
         </>
         ) : null}
+        </div>
 
-        <p className="text-center text-sm text-muted">
+        <p className="relative z-20 shrink-0 bg-cream py-1 text-center text-sm text-muted">
           {isForgot ? (
             <button
               type="button"
