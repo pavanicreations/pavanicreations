@@ -36,11 +36,19 @@ function publicOrigin(request: Request): string {
   }
 }
 
+function appendSetCookie(response: NextResponse, cookie: string) {
+  response.headers.append('Set-Cookie', cookie);
+}
+
+function clearReturnCookie(response: NextResponse) {
+  appendSetCookie(response, `${RETURN_COOKIE}=; Path=/; Max-Age=0; SameSite=Lax`);
+}
+
 function failRedirect(request: Request, path: string) {
   const url = new URL(path, publicOrigin(request));
   url.searchParams.set('google_error', '1');
   const response = NextResponse.redirect(url, 303);
-  response.cookies.set(RETURN_COOKIE, '', { path: '/', maxAge: 0 });
+  clearReturnCookie(response);
   return response;
 }
 
@@ -107,9 +115,9 @@ export async function POST(request: Request) {
 
     const response = NextResponse.redirect(new URL(returnPath, publicOrigin(request)), 303);
     for (const cookie of readSetCookies(apiRes.headers)) {
-      response.headers.append('Set-Cookie', withSharedCookieDomain(cookie));
+      appendSetCookie(response, withSharedCookieDomain(cookie));
     }
-    response.cookies.set(RETURN_COOKIE, '', { path: '/', maxAge: 0 });
+    clearReturnCookie(response);
     return response;
   } catch {
     return failRedirect(request, returnPath);
